@@ -114,6 +114,17 @@ table.it td.n,table.it th.n{text-align:right}
   .ohead{padding:10px 12px}
   .oact .btn{flex:1}
 }
+#oedit{border:0;border-radius:16px;padding:0;max-width:640px;width:calc(100% - 24px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#oedit::backdrop{background:rgba(0,0,0,.45)}
+#oedit form{padding:20px;display:grid;gap:12px;max-height:88vh;overflow:auto}
+#oedit h3{margin:0;font-size:20px}
+#oedit .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#oedit .eit{display:grid;grid-template-columns:1fr 84px 60px 60px 36px;gap:6px;align-items:center}
+#oedit .eit.h{font-size:12px;color:var(--muted,#777)}
+#oedit .eit .in{min-height:40px;padding:0 8px}
+#oedit .tot{text-align:right;font-weight:700}
+#oedit .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:520px){#oedit .g2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -197,6 +208,20 @@ table.it td.n,table.it th.n{text-align:right}
 </div>
 
 <script src="../config.js"></script>
+<dialog id="oedit"><form id="oform" method="dialog">
+<h3>編輯訂單 <span id="oe-no" style="font-weight:400;font-size:15px"></span></h3>
+<div class="g2"><div><label class="l" for="oe-name">姓名</label><input class="in" id="oe-name" maxlength="40" required></div><div><label class="l" for="oe-tel">電話</label><input class="in" id="oe-tel" inputmode="tel" required></div></div>
+<div class="g2"><div><label class="l" for="oe-deliv">取貨方式</label><select class="in" id="oe-deliv"></select></div><div><label class="l" for="oe-pay">付款方式</label><select class="in" id="oe-pay"><option>貨到付款</option><option>轉帳匯款</option><option>門市付款</option></select></div></div>
+<div><label class="l" for="oe-addr">收件地址（宅配才需要）</label><input class="in" id="oe-addr" maxlength="200"></div>
+<div class="g2"><div><label class="l" for="oe-last5">匯款末 5 碼</label><input class="in" id="oe-last5" maxlength="10"></div><div><label class="l" for="oe-ship">運費</label><input class="in" id="oe-ship" type="number" min="0" step="1"></div></div>
+<div><label class="l">品項（單價可填負數＝折抵）</label>
+<div class="eit h"><span>品名</span><span>單價</span><span>數量</span><span>贈送</span><span></span></div><div id="oe-items" style="display:grid;gap:6px;margin-top:4px"></div>
+<button type="button" class="btn o sm" id="oe-add" style="margin-top:8px">＋ 加一列品項</button></div>
+<div><label class="l" for="oe-note">顧客備註</label><textarea class="in" id="oe-note" rows="2" maxlength="300" style="min-height:60px"></textarea></div>
+<div class="tot" id="oe-tot"></div>
+<div class="err hide" id="oe-err"></div>
+<div class="acts"><button type="button" class="btn o" id="oe-cancel">取消</button><button type="submit" class="btn g" id="oe-save">儲存修改</button></div>
+</form></dialog>
 <script>const PRODUCT_BASE='../products/manfu-chili-sauce/';</script>
 <script>
 const $=id=>document.getElementById(id);
@@ -317,15 +342,40 @@ function renderOrders(){
     return '<div class="ord'+(o.status==='新訂單'?' new':'')+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div></div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
     +'<div class="obody"><dl><dt>電話</dt><dd>'+esc(o.tel)+'</dd><dt>取貨方式</dt><dd>'+esc(o.delivery)+(o.addr?'｜'+esc(o.addr):'')+'</dd><dt>付款方式</dt><dd>'+esc(o.pay)+(o.pay==='轉帳匯款'?'　<b style="color:var(--red)">末5碼：'+(o.last5?esc(o.last5):'未填')+'</b>':'')+'</dd>'+(o.note?'<dt>顧客備註</dt><dd>'+esc(o.note)+'</dd>':'')+'</dl>'
     +rwBody(o)+'<table class="it"><thead><tr><th>品項</th><th class="n">單價</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" class="n">運費</td><td class="n">NT$ '+money(o.ship)+'</td></tr><tr><td colspan="3" class="n"><b>合計</b></td><td class="n"><b>NT$ '+money(o.total)+'</b></td></tr></tfoot></table>'
-    +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
+    +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn o sm" data-edito="'+o.id+'">✏️ 編輯訂單</button><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
 }
 $('olist').addEventListener('click',async e=>{
   const h=e.target.closest('[data-open]');if(h){document.getElementById('o'+h.dataset.open).classList.toggle('open');return;}
+  const ed=e.target.closest('[data-edito]');if(ed){openEdit(+ed.dataset.edito);return;}
   const s=e.target.closest('[data-saveo]');if(s){const id=+s.dataset.saveo;s.disabled=true;try{await api('mf_admin_set_status',{oid:id,st:$('st'+id).value,anote:$('an'+id).value});await loadOrders();document.getElementById('o'+id)&&document.getElementById('o'+id).classList.add('open');}catch(er){alert('儲存失敗：'+errTxt(er));}s.disabled=false;return;}
   const rw=e.target.closest('[data-rw]');if(rw){const id=+rw.dataset.rw,o=ORD.find(x=>x.id===id),cur=o.admin_note||'',nx=cur.includes(RW_TAG)?cur.split(RW_TAG).join('').trim():(RW_TAG+(cur?' '+cur:''));rw.disabled=true;try{await api('mf_admin_set_status',{oid:id,st:o.status,anote:nx});await loadOrders();document.getElementById('o'+id)&&document.getElementById('o'+id).classList.add('open');}catch(er){alert('儲存失敗：'+errTxt(er));}rw.disabled=false;return;}
   const d=e.target.closest('[data-delo]');if(d){if(!confirm('確定永久刪除這筆訂單？（一般建議改成「已取消」即可）'))return;try{await api('mf_admin_delete_order',{oid:+d.dataset.delo});await loadOrders();}catch(er){alert('刪除失敗：'+errTxt(er));}}
 });
 $('reload').onclick=loadOrders;setInterval(()=>{if(CODE&&!$('pane-orders').classList.contains('hide'))loadOrders();},60000);
+/* 編輯訂單：姓名／電話／取貨／付款／地址／品項／運費／備註；金額由伺服器重算並留修改前備份 */
+let EDIT=null,STORES=[];
+async function storeList(){if(STORES.length)return STORES;try{const r=await mfGet('mf_settings?select=*&key=eq.stores');STORES=(r[0]&&r[0].value)||[];}catch(_){}return STORES;}
+const eRow=(i={})=>'<div class="eit"><input class="in" data-f="name" value="'+esc(i.name||'')+'" aria-label="品名"><input class="in" data-f="price" type="number" step="1" value="'+(i.price==null?'':i.price)+'" aria-label="單價"><input class="in" data-f="qty" type="number" min="1" step="1" value="'+(i.qty==null?1:i.qty)+'" aria-label="數量"><input class="in" data-f="free" type="number" min="0" step="1" value="'+(i.free||0)+'" aria-label="贈送"><button type="button" class="btn o sm" data-rmrow style="padding:0" aria-label="刪除此列">×</button></div>';
+function eItems(){return [...$('oe-items').children].map((r,k)=>{const g=f=>r.querySelector('[data-f='+f+']').value;const base=(EDIT.items[k]&&EDIT.items[k]._i)||{};return Object.assign({},base,{name:g('name').trim(),price:parseInt(g('price'),10),qty:parseInt(g('qty'),10),free:parseInt(g('free'),10)||0});});}
+function eTotal(){const L=eItems(),sub=L.reduce((x,i)=>x+((i.price||0)*(i.qty||0)),0),sh=parseInt($('oe-ship').value,10)||0;$('oe-tot').textContent='商品小計 NT$ '+money(sub)+'　＋運費 NT$ '+money(sh)+'　＝　合計 NT$ '+money(sub+sh);}
+async function openEdit(id){const o=ORD.find(x=>x.id===id);if(!o)return;EDIT={id,items:o.items.map(i=>({_i:{product_id:i.product_id,unit:i.unit}}))};
+  const st=await storeList(),opts=['宅配'].concat(st);if(!opts.includes(o.delivery))opts.push(o.delivery);
+  $('oe-no').textContent=o.order_no;$('oe-name').value=o.name;$('oe-tel').value=o.tel;$('oe-addr').value=o.addr||'';$('oe-last5').value=o.last5||'';$('oe-ship').value=o.ship;$('oe-note').value=o.note||'';
+  $('oe-deliv').innerHTML=opts.map(x=>'<option'+(x===o.delivery?' selected':'')+'>'+esc(x)+'</option>').join('');$('oe-pay').value=o.pay;
+  $('oe-items').innerHTML=o.items.map(eRow).join('');msg($('oe-err'),'');eTotal();$('oedit').showModal();}
+$('oe-add').onclick=()=>{$('oe-items').insertAdjacentHTML('beforeend',eRow());EDIT.items.push({_i:{}});eTotal();};
+$('oe-items').addEventListener('click',e=>{const b=e.target.closest('[data-rmrow]');if(!b)return;const r=b.parentElement,k=[...$('oe-items').children].indexOf(r);if($('oe-items').children.length<=1){msg($('oe-err'),'至少要保留 1 個品項');return;}EDIT.items.splice(k,1);r.remove();eTotal();});
+$('oedit').addEventListener('input',eTotal);
+$('oe-cancel').onclick=()=>$('oedit').close();
+$('oform').addEventListener('submit',async e=>{e.preventDefault();const L=eItems();
+  if(L.some(i=>!i.name||!Number.isInteger(i.price)||!(i.qty>=1))){msg($('oe-err'),'品名、單價、數量（至少 1）都要填');return;}
+  const o=ORD.find(x=>x.id===EDIT.id),d=$('oe-deliv').value;
+  if(d==='宅配'&&$('oe-addr').value.trim().length<5){msg($('oe-err'),'宅配請填完整收件地址');return;}
+  const b=$('oe-save');b.disabled=true;
+  try{await api('mf_admin_update_order',{oid:EDIT.id,p:{name:$('oe-name').value,tel:$('oe-tel').value,delivery:d,pay:$('oe-pay').value,addr:d==='宅配'?$('oe-addr').value:'',last5:$('oe-last5').value,note:$('oe-note').value,ship:parseInt($('oe-ship').value,10)||0,items:L}});
+    $('oedit').close();await loadOrders();const el=document.getElementById('o'+EDIT.id);el&&el.classList.add('open');}
+  catch(er){msg($('oe-err'),'儲存失敗：'+errTxt(er));}
+  b.disabled=false;});
 /* 匯出 Excel（SheetJS，點擊時才載入；載入失敗退回 CSV） */
 function filteredOrders(){const q=$('q').value.trim().toLowerCase();return ORD.filter(o=>matchFil(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));}
 const tpe=d=>new Date(d).toLocaleString('sv-SE',{timeZone:'Asia/Taipei'}).slice(0,16);
