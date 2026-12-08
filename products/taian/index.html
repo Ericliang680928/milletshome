@@ -272,6 +272,10 @@ footer .bg img{margin:0;height:56px}
 @media(max-width:640px){.gtbl{gap:6px}.gtbl div{padding:8px 4px;font-size:12.5px}.gtbl b{font-size:16px}.gtbl strong{font-size:17px}}
 .crow .upsell{display:block;color:var(--red-d);font-weight:700;font-size:13px;margin-top:2px}
 @media(prefers-reduced-motion:reduce){.heroimg .burst{animation:none}}
+.stepper input.qin{width:54px;height:38px;border:0;background:none;text-align:center;font:inherit;font-weight:700;color:inherit;-moz-appearance:textfield;appearance:textfield;padding:0}
+.stepper input.qin::-webkit-outer-spin-button,.stepper input.qin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper input.qin:focus{outline:2px solid var(--green-d,#5B7A2E);border-radius:8px}
+#fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}
 </style>
 <style id="taian-theme">
 /* 泰安觀止 風格：墨黑底、細明體字距、竹綠點綴 */
@@ -534,7 +538,7 @@ const deliv=()=>document.querySelector('input[name=deliv]:checked').value;
 function renderCart(){
   const ids=Object.keys(cart).filter(prod);let sub=0,cnt=0;
   $('cartList').innerHTML=ids.length?ids.map(id=>{const p=prod(id),q=cart[id],f=freeOf(p,q);sub+=p.price*q;cnt+=q+f;
-    return '<div class="crow"><div class="nm">'+esc(p.name)+'<small>NT$ '+money(p.price)+' × '+q+(f?' <span class="free">＋贈 '+f+' '+esc(p.unit)+'</span>':'')+'</small>'+(p.promo_buy>0&&p.promo_free>0&&q%p.promo_buy?'<span class="upsell">再買 '+(p.promo_buy-q%p.promo_buy)+' '+esc(p.unit)+'就送 '+p.promo_free+' '+esc(p.unit)+'！</span>':'')+'</div><div class="stepper"><button type="button" data-q="-1" data-id="'+esc(id)+'" aria-label="減少">−</button><span>'+q+'</span><button type="button" data-q="1" data-id="'+esc(id)+'" aria-label="增加">＋</button></div></div>';}).join('')
+    return '<div class="crow"><div class="nm">'+esc(p.name)+'<small>NT$ '+money(p.price)+' × '+q+(f?' <span class="free">＋贈 '+f+' '+esc(p.unit)+'</span>':'')+'</small>'+(p.promo_buy>0&&p.promo_free>0&&q%p.promo_buy?'<span class="upsell">再買 '+(p.promo_buy-q%p.promo_buy)+' '+esc(p.unit)+'就送 '+p.promo_free+' '+esc(p.unit)+'！</span>':'')+'</div><div class="stepper"><button type="button" data-q="-1" data-id="'+esc(id)+'" aria-label="減少">−</button><input class="qin" type="number" inputmode="numeric" min="0" max="99" step="1" value="'+q+'" data-qin="'+esc(id)+'" aria-label="數量，可直接輸入"><button type="button" data-q="1" data-id="'+esc(id)+'" aria-label="增加">＋</button></div></div>';}).join('')
     :'<div class="empty">還沒有商品，先挑一罐吧。</div>';
   const d=deliv(),s=shipInfo(sub,d);
   $('sum').innerHTML=ids.length?'<div><span>商品小計</span><span>NT$ '+money(sub)+'</span></div><div><span>運費</span><span>'+(d!=='宅配'?'自取免運':s.ship?'NT$ '+money(s.ship):'免運')+'</span></div>'+(s.hint&&s.ship?'<div class="hint">'+esc(s.hint)+'</div>':'')+'<div class="tot"><span>合計</span><b>NT$ '+money(sub+s.ship)+'</b></div>':'';
@@ -567,9 +571,32 @@ function renderFaq(){
    ['需要大量訂購或批發嗎？','餐廳、小吃攤、團購與大量訂購歡迎直接聯繫我們，我們會依數量與需求報價。'+ct]];
   $('faqBox').innerHTML=Q.map(q=>'<details><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>').join('');
 }
+/* 數量可手填；每多達成一次「買 N 送 M」就放煙火慶祝 */
+let FXT=0;
+function fireworks(n){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let c=document.getElementById('fxc');if(!c){c=document.createElement('canvas');c.id='fxc';c.setAttribute('aria-hidden','true');document.body.appendChild(c);}
+  const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d'),P=[],cols=['#C8402A','#F2B531','#7FA33A','#FFF3C4','#E8734A','#5B7A2E'],end=Date.now()+1100;
+  const burst=(cx,cy)=>{for(let i=0;i<60;i++){const a=Math.random()*6.283,s=2+Math.random()*5.5;P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,d:.012+Math.random()*.014,c:cols[i%cols.length],r:1.5+Math.random()*2});}};
+  for(let k=0;k<Math.min(3,Math.max(1,n));k++)setTimeout(()=>burst(W*(.25+Math.random()*.5),H*(.2+Math.random()*.3)),k*260);
+  cancelAnimationFrame(FXT);
+  const tick=()=>{x.clearRect(0,0,W,H);let alive=0;P.forEach(p=>{if(p.l<=0)return;alive++;p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.vx*=.985;p.l-=p.d;x.globalAlpha=Math.max(0,p.l);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();});
+    if(alive||Date.now()<end){FXT=requestAnimationFrame(tick);}else{x.clearRect(0,0,W,H);c.remove();}};
+  FXT=requestAnimationFrame(tick);
+}
+function setQty(id,n){
+  const p=prod(id),old=cart[id]||0;n=Math.floor(Number(n));if(!isFinite(n))n=old;
+  if(n>99){n=99;toast('單筆最多 99 罐，更大量請聯繫米樂家');}
+  if(n>0)cart[id]=n;else delete cart[id];
+  save();renderCart();
+  const g=p?freeOf(p,n)-freeOf(p,old):0;
+  if(g>0&&p.promo_free>0){fireworks(Math.round(g/p.promo_free));toast('🎉 達標！共贈 '+freeOf(p,n)+' '+(p.unit||'罐'));}
+}
+document.addEventListener('change',e=>{const i=e.target.closest('[data-qin]');if(!i)return;const id=i.dataset.qin;if(i.value.trim()===''){i.value=cart[id]||1;return;}setQty(id,i.value);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-qin]')){e.preventDefault();e.target.blur();}});
 document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-add]');if(a){const id=a.dataset.add;cart[id]=Math.min(99,(cart[id]||0)+1);save();$('done').hidden=true;renderCart();toast('已加入購物車');return;}
-  const q=e.target.closest('[data-q]');if(q){const id=q.dataset.id,n=(cart[id]||0)+Number(q.dataset.q);if(n>0)cart[id]=Math.min(99,n);else delete cart[id];save();renderCart();return;}
+  const a=e.target.closest('[data-add]');if(a){const id=a.dataset.add;$('done').hidden=true;setQty(id,(cart[id]||0)+1);if(!(freeOf(prod(id),cart[id])>freeOf(prod(id),cart[id]-1)))toast('已加入購物車');return;}
+  const q=e.target.closest('[data-q]');if(q){const id=q.dataset.id;setQty(id,(cart[id]||0)+Number(q.dataset.q));return;}
   const t=e.target.closest('.thumbs button');if(t){const id=t.dataset.pid,p=prod(id),im=imgsOf(p),big=document.getElementById('big-'+id);if(big)big.src=im[Number(t.dataset.k)];t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));}
 });
 $('fab').onclick=()=>$('cart').scrollIntoView({behavior:'smooth',block:'start'});
