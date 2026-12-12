@@ -149,6 +149,19 @@ table.it td.n,table.it th.n{text-align:right}
 .cs tr.vd td{text-decoration:line-through;color:var(--ink2)}
 .cs .addrow{display:grid;grid-template-columns:130px 90px 140px 1fr auto;gap:8px;margin:10px 0}
 @media(max-width:760px){.cs .addrow{grid-template-columns:1fr 1fr}}
+
+/* 試吃贈品 */
+#sdlg,#cldlg{border:0;border-radius:16px;padding:0;max-width:480px;width:calc(100% - 24px)}
+#sdlg::backdrop,#cldlg::backdrop{background:rgba(0,0,0,.45)}
+#sdlg form,#cldlg form{padding:20px;display:grid;gap:12px;max-height:88vh;overflow:auto}
+#sdlg h3,#cldlg h3{margin:0;font-size:20px}
+#sdlg .acts,#cldlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.stbl th,.stbl td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.stbl th{color:var(--ink2);font-weight:500;font-size:13px}.stbl .n{text-align:right;white-space:nowrap}
+.stbl tr.vd td{text-decoration:line-through;color:var(--ink2)}
+.stbl .ac{display:flex;gap:6px;justify-content:flex-end}
+.tg2{display:inline-block;font-size:12px;border-radius:999px;padding:0 10px;font-weight:700}
+.tg2.a{background:#FFF0D9;color:#9A5A00}.tg2.b{background:var(--green-l);color:var(--green-d)}
 </style>
 </head>
 <body>
@@ -171,6 +184,7 @@ table.it td.n,table.it th.n{text-align:right}
       <button class="tab on" data-tab="orders" role="tab">訂單</button>
       <button class="tab" data-tab="products" role="tab">商品上架</button>
       <button class="tab" data-tab="consign" role="tab">寄賣</button>
+      <button class="tab" data-tab="samples" role="tab">試吃贈品</button>
       <button class="tab" data-tab="settings" role="tab">設定</button>
     </nav>
     <span class="sp"></span>
@@ -214,6 +228,14 @@ table.it td.n,table.it th.n{text-align:right}
       <div class="bar" style="margin-top:20px"><h2 style="font-size:22px">寄賣店家</h2><span style="flex:1"></span><button class="btn o sm" id="cReload" type="button">重新整理</button><button class="btn" id="cNew" type="button">＋ 新增店家</button></div>
       <p class="note" style="margin:0 0 12px">每間店有一條專屬回報連結，店家用手機填「本期售出、現有庫存、收到補貨」。試吃／破損／贈送由這裡登記，店家看不到。</p>
       <div id="cstores"></div>
+    </section>
+
+    <!-- 試吃贈品 -->
+    <section id="pane-samples" class="hide">
+      <div class="stats" id="sstats"></div>
+      <div class="bar"><select class="in" id="smon" aria-label="月份" style="max-width:180px"></select><span style="flex:1"></span><button class="btn o sm" id="scsv" type="button">匯出 Excel</button><button class="btn" id="sNew" type="button">＋ 新增紀錄</button></div>
+      <p class="note" style="margin:0 0 12px">記錄不屬於寄賣店家的試吃與贈品（活動試吃、送客戶、送朋友…）。寄賣店家那邊的試吃／贈送，請在「寄賣」分頁登記。填錯可「編輯」，不要的可「作廢」（不會真的刪除）。</p>
+      <div class="card" style="padding:6px 14px"><table class="stbl" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th>日期</th><th>類型</th><th class="n">罐數</th><th>對象／場合</th><th>備註</th><th></th></tr></thead><tbody id="srows"></tbody></table><div class="note" id="sempty" style="padding:22px;text-align:center">載入中…</div></div>
     </section>
 
     <!-- 設定 -->
@@ -266,6 +288,27 @@ table.it td.n,table.it th.n{text-align:right}
 <div class="err hide" id="cd-err"></div>
 <div class="acts"><button type="button" class="btn o" id="cd-cancel">取消</button><button type="submit" class="btn g" id="cd-save">儲存</button></div>
 </form></dialog>
+<dialog id="sdlg"><form id="sform" method="dialog">
+<h3 id="sd-title">新增試吃／贈品</h3>
+<input type="hidden" id="sd-id">
+<div class="g2"><div><label class="l" for="sd-date">日期</label><input class="in" id="sd-date" type="date" required></div><div><label class="l" for="sd-kind">類型</label><select class="in" id="sd-kind"><option>試吃</option><option>贈品</option></select></div></div>
+<div class="g2"><div><label class="l" for="sd-qty">罐數</label><input class="in" id="sd-qty" type="number" min="1" inputmode="numeric" required></div><div><label class="l" for="sd-prod">商品</label><input class="in" id="sd-prod" maxlength="60" value="滿福果仁辣醬"></div></div>
+<div><label class="l" for="sd-who">對象／場合</label><input class="in" id="sd-who" maxlength="80" placeholder="例：苑裡門市試吃活動、客戶王小姐、IMC 例會"></div>
+<div><label class="l" for="sd-note">備註</label><textarea class="in" id="sd-note" rows="2" maxlength="300" style="min-height:60px"></textarea></div>
+<div class="err hide" id="sd-err"></div>
+<div class="acts"><button type="button" class="btn o" id="sd-cancel">取消</button><button type="submit" class="btn g" id="sd-save">儲存</button></div>
+</form></dialog>
+<dialog id="cldlg"><form id="clform" method="dialog">
+<h3 id="cl-title">編輯紀錄</h3>
+<input type="hidden" id="cl-id"><input type="hidden" id="cl-kind">
+<div><label class="l" for="cl-date">日期</label><input class="in" id="cl-date" type="date" required></div>
+<div id="cl-adj"><label class="l" for="cl-type">類型</label><select class="in" id="cl-type"><option>試吃</option><option>破損</option><option>贈送</option><option>其他</option></select></div>
+<div id="cl-qbox"><label class="l" for="cl-qty" id="cl-ql">罐數</label><input class="in" id="cl-qty" type="number" min="0" inputmode="numeric"></div>
+<div class="g2" id="cl-rep"><div><label class="l" for="cl-sold">本期售出</label><input class="in" id="cl-sold" type="number" min="0" inputmode="numeric"></div><div><label class="l" for="cl-stock">現有庫存</label><input class="in" id="cl-stock" type="number" min="0" inputmode="numeric"></div></div>
+<div><label class="l" for="cl-note">備註</label><input class="in" id="cl-note" maxlength="200"></div>
+<div class="err hide" id="cl-err"></div>
+<div class="acts"><button type="button" class="btn o" id="cl-cancel">取消</button><button type="submit" class="btn g" id="cl-save">儲存</button></div>
+</form></dialog>
 <script>const PRODUCT_BASE='../products/manfu-chili-sauce/';</script>
 <script>
 const $=id=>document.getElementById(id);
@@ -284,7 +327,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const c=$(
   catch(err){msg($('loginErr'),'無法連線到資料庫，請確認網路或 setup.sql 是否已執行');}});
 function logout(silent){CODE='';try{sessionStorage.removeItem('mf_code');}catch(_){}$('app').classList.add('hide');$('gate').classList.remove('hide');$('code').value='';if(silent===true)msg($('loginErr'),'請重新登入');else msg($('loginErr'),'');}
 $('logout').onclick=()=>logout();
-async function enter(){$('gate').classList.add('hide');$('app').classList.remove('hide');await Promise.all([loadOrders(),loadProducts(),loadSettings(),loadConsign()]);}
+async function enter(){$('gate').classList.add('hide');$('app').classList.remove('hide');await Promise.all([loadOrders(),loadProducts(),loadSettings(),loadConsign(),loadSamples()]);}
 (async()=>{let c='';try{c=sessionStorage.getItem('mf_code')||'';}catch(_){}if(c){try{if(await mfRpc('mf_admin_login',{code:c})){CODE=c;enter();}}catch(_){}}})();
 
 
@@ -310,7 +353,7 @@ function renderConsign(){
 function csDetail(s){const m=s.sum;
   const mon=(m.months||[]).map(x=>'<tr><td>'+x.m+'</td><td class="n">'+x.restock+'</td><td class="n">'+x.sold+'</td><td class="n">'+x.adj+'</td><td class="n">'+(x.due!=null?'NT$ '+money(x.due):'—')+'</td></tr>').join('')||'<tr><td colspan="5" class="note">還沒有資料</td></tr>';
   const logs=CLOGS.map(l=>{const t=l.kind==='report'?'售出 '+l.sold+'・庫存 '+l.stock+(l.qty?'・補貨 '+l.qty:''):l.kind==='restock'?'補貨 '+l.qty+' 罐':(l.adj_type||'其他')+' '+l.qty+' 罐';
-    return '<tr class="'+(l.voided?'vd':'')+'"><td>'+String(l.log_date).slice(5).replace('-','/')+'</td><td>'+KIND[l.kind]+(l.by_who==='admin'?'（後台）':'')+'</td><td>'+esc(t)+(l.note?'<div class="note">'+esc(l.note)+'</div>':'')+'</td><td class="n"><button class="btn o sm" data-cvoid="'+l.id+'" data-v="'+(l.voided?0:1)+'" type="button">'+(l.voided?'還原':'作廢')+'</button></td></tr>';}).join('')||'<tr><td colspan="4" class="note">還沒有紀錄</td></tr>';
+    return '<tr class="'+(l.voided?'vd':'')+'"><td>'+String(l.log_date).slice(5).replace('-','/')+'</td><td>'+KIND[l.kind]+(l.by_who==='admin'?'（後台）':'')+'</td><td>'+esc(t)+(l.note?'<div class="note">'+esc(l.note)+'</div>':'')+'</td><td class="n"><button class="btn o sm" data-cledit="'+l.id+'" type="button">編輯</button> <button class="btn o sm" data-cvoid="'+l.id+'" data-v="'+(l.voided?0:1)+'" type="button">'+(l.voided?'還原':'作廢')+'</button></td></tr>';}).join('')||'<tr><td colspan="4" class="note">還沒有紀錄</td></tr>';
   return '<div class="dt"><b>各月統計</b><table><thead><tr><th>月份</th><th class="n">補貨</th><th class="n">售出</th><th class="n">試吃等</th><th class="n">應收</th></tr></thead><tbody>'+mon+'</tbody></table>'
    +'<div style="margin-top:14px"><b>登記試吃／破損／贈送／補貨</b></div><div class="addrow"><select class="in" id="ca-type"><option>試吃</option><option>破損</option><option>贈送</option><option>其他</option><option value="補貨">補貨（出貨給店家）</option></select><input class="in" id="ca-qty" type="number" min="1" inputmode="numeric" placeholder="罐數"><input class="in" id="ca-date" type="date" value="'+new Date(Date.now()+8*3600e3).toISOString().slice(0,10)+'"><input class="in" id="ca-note" maxlength="200" placeholder="備註（選填）"><button class="btn g sm" data-cadd="'+s.id+'" type="button">登記</button></div><div class="note">「補貨」只在店家忘了填「收到補貨」時補登，避免重複計算。</div><div class="err hide" id="ca-err" style="margin-top:8px"></div>'
    +'<div style="margin-top:14px"><b>全部紀錄</b>（店家填錯可「作廢」，不會真的刪除）</div><table><thead><tr><th>日期</th><th>來源</th><th>內容</th><th></th></tr></thead><tbody>'+logs+'</tbody></table></div>';}
@@ -326,13 +369,52 @@ $('cstores').addEventListener('click',async e=>{
   const d=e.target.closest('[data-cdet]');if(d)return csOpen(d.dataset.cdet);
   const ed=e.target.closest('[data-cedit]');if(ed)return csForm(CS.find(x=>x.id===ed.dataset.cedit));
   const cp=e.target.closest('[data-ccopy]');if(cp){const s=CS.find(x=>x.id===cp.dataset.ccopy),u=csLink(s.token);try{await navigator.clipboard.writeText(u);cp.textContent='已複製 ✔';setTimeout(()=>cp.textContent='複製回報連結',1800);}catch(_){prompt('請複製這條連結給店家：',u);}return;}
+  const le=e.target.closest('[data-cledit]');if(le)return clForm(CLOGS.find(x=>x.id===+le.dataset.cledit));
   const v=e.target.closest('[data-cvoid]');if(v){v.disabled=true;try{await api('mf_admin_consign_void',{lid:+v.dataset.cvoid,v:v.dataset.v==='1'});const id=COPEN;await loadConsign();CLOGS=await api('mf_admin_consign_logs',{sid:id});renderConsign();}catch(er){alert('操作失敗：'+errTxt(er));v.disabled=false;}return;}
   const a=e.target.closest('[data-cadd]');if(a){const t=$('ca-type').value,q=parseInt($('ca-qty').value,10);if(!(q>0)){msg($('ca-err'),'請填罐數（1 以上的整數）');return;}
     a.disabled=true;try{await api('mf_admin_consign_add',{p:{store_id:a.dataset.cadd,kind:t==='補貨'?'restock':'adjust',adj_type:t==='補貨'?null:t,qty:q,log_date:$('ca-date').value,note:$('ca-note').value}});const id=COPEN;await loadConsign();CLOGS=await api('mf_admin_consign_logs',{sid:id});renderConsign();}catch(er){msg($('ca-err'),'登記失敗：'+errTxt(er));a.disabled=false;}}
 });
 
+
+/* 編輯寄賣紀錄 */
+function clForm(l){if(!l)return;$('cl-id').value=l.id;$('cl-kind').value=l.kind;$('cl-title').textContent='編輯：'+KIND[l.kind]+'紀錄';$('cl-date').value=String(l.log_date).slice(0,10);
+  $('cl-adj').classList.toggle('hide',l.kind!=='adjust');$('cl-rep').classList.toggle('hide',l.kind!=='report');
+  $('cl-ql').textContent=l.kind==='report'?'本次收到補貨（罐）':l.kind==='restock'?'補貨罐數':'罐數';
+  $('cl-type').value=l.adj_type||'試吃';$('cl-qty').value=l.qty==null?'':l.qty;$('cl-sold').value=l.sold==null?'':l.sold;$('cl-stock').value=l.stock==null?'':l.stock;$('cl-note').value=l.note||'';$('cl-err').classList.add('hide');$('cldlg').showModal();}
+$('cl-cancel').onclick=()=>$('cldlg').close();
+$('clform').addEventListener('submit',async e=>{e.preventDefault();const b=$('cl-save');b.disabled=true;const k=$('cl-kind').value;
+  try{await api('mf_admin_consign_update_log',{lid:+$('cl-id').value,p:{log_date:$('cl-date').value,qty:$('cl-qty').value,adj_type:k==='adjust'?$('cl-type').value:null,sold:$('cl-sold').value,stock:$('cl-stock').value,note:$('cl-note').value}});
+    $('cldlg').close();const id=COPEN;await loadConsign();if(id){CLOGS=await api('mf_admin_consign_logs',{sid:id});renderConsign();}}
+  catch(er){msg($('cl-err'),'儲存失敗：'+errTxt(er));}b.disabled=false;});
+
+/* ===== 試吃贈品（不限寄賣店家） ===== */
+let SMP=[];
+const tpeDay=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+async function loadSamples(){try{SMP=await api('mf_admin_samples_list');}catch(e){$('sempty').textContent='讀取失敗：'+errTxt(e);return;}renderSamples();}
+function renderSamples(){
+  const live=SMP.filter(x=>!x.voided),ms=[...new Set(SMP.map(x=>String(x.log_date).slice(0,7)))].sort().reverse(),cur=$('smon').value,nowM=tpeDay().slice(0,7);
+  $('smon').innerHTML='<option value="">全部月份</option>'+ms.map(m=>'<option>'+m+'</option>').join('');$('smon').value=ms.includes(cur)?cur:'';
+  const sum=(a,k)=>a.filter(x=>x.kind===k).reduce((t,x)=>t+x.qty,0),mm=live.filter(x=>String(x.log_date).slice(0,7)===nowM);
+  $('sstats').innerHTML=[['本月試吃',sum(mm,'試吃')+' 罐'],['本月贈品',sum(mm,'贈品')+' 罐'],['累計試吃',sum(live,'試吃')+' 罐'],['累計贈品',sum(live,'贈品')+' 罐']].map(a=>'<div class="stat"><small>'+a[0]+'</small><b>'+a[1]+'</b></div>').join('');
+  const L=SMP.filter(x=>!$('smon').value||String(x.log_date).slice(0,7)===$('smon').value);
+  $('srows').innerHTML=L.map(x=>'<tr class="'+(x.voided?'vd':'')+'"><td>'+String(x.log_date).slice(0,10)+'</td><td><span class="tg2 '+(x.kind==='試吃'?'a':'b')+'">'+x.kind+'</span></td><td class="n"><b>'+x.qty+'</b></td><td>'+esc(x.recipient)+(x.product&&x.product!=='滿福果仁辣醬'?'<div class="note">'+esc(x.product)+'</div>':'')+'</td><td>'+esc(x.note)+'</td><td class="ac"><button class="btn o sm" data-sedit="'+x.id+'" type="button">編輯</button><button class="btn o sm" data-svoid="'+x.id+'" data-v="'+(x.voided?0:1)+'" type="button">'+(x.voided?'還原':'作廢')+'</button></td></tr>').join('');
+  $('sempty').classList.toggle('hide',L.length>0);$('sempty').textContent='還沒有紀錄，按右上角「＋ 新增紀錄」。';
+}
+$('smon').onchange=renderSamples;
+function sForm(x){$('sd-title').textContent=x?'編輯試吃／贈品':'新增試吃／贈品';$('sd-id').value=x?x.id:'';$('sd-date').value=x?String(x.log_date).slice(0,10):tpeDay();$('sd-kind').value=x?x.kind:'試吃';$('sd-qty').value=x?x.qty:'';$('sd-prod').value=x?x.product:'滿福果仁辣醬';$('sd-who').value=x?x.recipient:'';$('sd-note').value=x?x.note:'';$('sd-err').classList.add('hide');$('sdlg').showModal();}
+$('sNew').onclick=()=>sForm(null);$('sd-cancel').onclick=()=>$('sdlg').close();
+$('sform').addEventListener('submit',async e=>{e.preventDefault();const b=$('sd-save');b.disabled=true;
+  try{await api('mf_admin_samples_save',{p:{id:$('sd-id').value||null,log_date:$('sd-date').value,kind:$('sd-kind').value,qty:$('sd-qty').value,product:$('sd-prod').value,recipient:$('sd-who').value,note:$('sd-note').value}});$('sdlg').close();await loadSamples();}
+  catch(er){msg($('sd-err'),'儲存失敗：'+errTxt(er));}b.disabled=false;});
+$('srows').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-sedit]');if(ed)return sForm(SMP.find(x=>x.id===+ed.dataset.sedit));
+  const v=e.target.closest('[data-svoid]');if(v){v.disabled=true;try{await api('mf_admin_samples_void',{sid:+v.dataset.svoid,v:v.dataset.v==='1'});await loadSamples();}catch(er){alert('操作失敗：'+errTxt(er));v.disabled=false;}}});
+$('scsv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['日期','類型','罐數','商品','對象／場合','備註','狀態']];
+  SMP.filter(x=>!$('smon').value||String(x.log_date).slice(0,7)===$('smon').value).forEach(x=>rows.push([String(x.log_date).slice(0,10),x.kind,x.qty,x.product,x.recipient,x.note,x.voided?'已作廢':'']));
+  const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='試吃贈品紀錄_'+tpeDay()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+
 /* 分頁 */
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['orders','products','consign','settings'].forEach(t=>$('pane-'+t).classList.toggle('hide',t!==b.dataset.tab));});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['orders','products','consign','samples','settings'].forEach(t=>$('pane-'+t).classList.toggle('hide',t!==b.dataset.tab));});
 
 /* 訂單 */
 const taipei=d=>new Date(d).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
