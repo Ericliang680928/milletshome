@@ -328,7 +328,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const money=n=>Number(n||0).toLocaleString('en-US');
 const STS=['新訂單','已確認','已出貨','已收款','已完成','已取消'];
 const STBG={'新訂單':'#FBD9D0','已確認':'#FFE9A8','已出貨':'#CFE3F7','已收款':'#E5D6F5','已完成':'#CDEBB5','已取消':'#E3E0DB'},STFG={'新訂單':'#A83219','已確認':'#6B4200','已出貨':'#16497A','已收款':'#582A86','已完成':'#245C0E','已取消':'#5F5952'};
-let CODE='',ORD=[],PRD=[],FIL='全部',editImgs=[];
+let CODE='',ORD=[],PRD=[],FIL=new Set(),editImgs=[];
 const msg=(el,t,ok)=>{el.className=ok?'ok':'err';el.textContent=t;el.classList.toggle('hide',!t);};
 const errTxt=e=>e.status===401||/unauthorized/i.test(e.message)?'通關碼不正確或已失效，請重新登入':(e.message||'發生錯誤');
 async function api(fn,args){args=Object.assign({code:CODE},args||{});try{return await mfRpc(fn,args);}catch(e){if(/unauthorized|28000/i.test(e.message)){logout(true);}throw e;}}
@@ -449,7 +449,8 @@ function renderRsum(L){const live=L.filter(o=>o.status!=='已取消'),j=live.red
    +'<div class="stat"><small>總訂單筆數</small><b>'+live.length+' 筆</b></div>'
    +'<div class="stat"><small>罐數　購 ＋ 贈 ＝ 總</small><b>購'+j.b+' ＋ 贈'+j.f+' ＝ '+(j.b+j.f)+' 罐</b></div>'
    +'<div class="stat"><small>總金額</small><b>NT$ '+money(live.reduce((t,o)=>t+o.total,0))+'</b></div></div>';}
-const matchFil=o=>FIL==='全部'||(FIL==='回購客人'?o._cn>=2:FIL.startsWith('來源：')?o.source===FIL.slice(3):o.status===FIL);
+const matchFil=o=>{if(!FIL.size)return true;const f=[...FIL],st=f.filter(x=>STS.includes(x)),sr=f.filter(x=>x.startsWith('來源：')).map(x=>x.slice(3));
+  return (!st.length||st.includes(o.status))&&(!sr.length||sr.includes(o.source))&&(!FIL.has('回購客人')||o._cn>=2);};
 /* 推薦人：解析備註裡的【推薦單號】或【推薦人手機後4碼】，對照其他客人的訂單 */
 const RW=10, RW_TAG='【回饋已發】', PAID=['已收款','已完成']; /* 回饋：新客每罐(付費罐數) NT$10，朋友付款後才算 */
 function refInfo(o){
@@ -522,9 +523,9 @@ function renderStats(){
   const SRC=[...new Set(ORD.map(o=>o.source).filter(Boolean))].map(x=>'來源：'+x);
   const cus=new Set(live.map(o=>normTel(o.tel))),rpt=new Set(live.filter(o=>o._cn>=2).map(o=>normTel(o.tel)));
   $('rpt').innerHTML='🔁 回購率：共 <b>'+cus.size+'</b> 位客人，其中 <b>'+rpt.size+'</b> 位買過不只一次（回購率 <b>'+(cus.size?Math.round(rpt.size/cus.size*100):0)+'%</b>）。依電話自動計算，不含已取消。';
-  $('fbar').innerHTML=['全部'].concat(STS,['回購客人'],SRC).map(s=>'<button class="pill'+(FIL===s?' on':'')+'" data-f="'+s+'">'+s+'<i>'+cnt(s)+'</i></button>').join('');
+  $('fbar').innerHTML=['全部'].concat(STS,['回購客人'],SRC).map(s=>'<button class="pill'+((s==='全部'?!FIL.size:FIL.has(s))?' on':'')+'" aria-pressed="'+(s==='全部'?!FIL.size:FIL.has(s))+'" data-f="'+s+'">'+s+'<i>'+cnt(s)+'</i></button>').join('');
 }
-$('fbar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){FIL=b.dataset.f;renderStats();renderOrders();$('olist').scrollIntoView({behavior:'smooth',block:'start'});}});
+$('fbar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){const v=b.dataset.f;if(v==='全部')FIL.clear();else if(FIL.has(v))FIL.delete(v);else FIL.add(v);renderStats();renderOrders();}});
 $('q').addEventListener('input',()=>renderOrders());$('sortby').addEventListener('change',()=>renderOrders());
 ['d1','d2'].forEach(id=>$(id).addEventListener('change',()=>renderOrders()));
 $('dbar').addEventListener('click',e=>{const b=e.target.closest('[data-rg]');if(!b)return;const r=b.dataset.rg,td=dayKey(Date.now());
