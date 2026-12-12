@@ -76,7 +76,7 @@ label.l{display:block;font-weight:700;font-size:14px;margin-bottom:4px;color:var
 .ohead .tt{font-family:var(--serif);font-weight:700;color:var(--red);font-size:18px;white-space:nowrap}
 @media(max-width:700px){.ohead{grid-template-columns:1fr auto}.ohead .tt{grid-column:2}}
 .st{display:inline-block;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;white-space:nowrap}
-.st.s0{background:#FBE0D8;color:#A83219}.st.s1{background:#FFF0CC;color:#7A4B00}.st.s2{background:#DDEAF7;color:#1F4F7C}.st.s3{background:#E6F0DA;color:#3E6B1F}.st.s4{background:var(--green-l);color:var(--green-d)}.st.s5{background:#ECE8E0;color:#6F675F}
+.st.s0{background:#FBD9D0;color:#A83219}.st.s1{background:#FFE9A8;color:#6B4200}.st.s2{background:#CFE3F7;color:#16497A}.st.s3{background:#E5D6F5;color:#582A86}.st.s4{background:#CDEBB5;color:#245C0E}.st.s5{background:#E3E0DB;color:#5F5952}
 .obody{display:none;border-top:1px dashed var(--line);padding:14px 16px;background:#FFFDF8}
 .ord.open .obody{display:block}
 .obody dl{display:grid;grid-template-columns:90px 1fr;gap:4px 12px;margin:0 0 12px}
@@ -164,6 +164,14 @@ table.it td.n,table.it th.n{text-align:right}
 .tg2.a{background:#FFF0D9;color:#9A5A00}.tg2.b{background:var(--green-l);color:var(--green-d)}
 .jb{font-size:13px;font-weight:700;color:var(--green-d);margin-top:2px}
 .rsum{background:var(--green-l);color:var(--green-d);border-radius:10px;padding:8px 14px;margin:0 0 14px;font-weight:500}
+
+/* 狀態顏色：每個狀態不同色 */
+.pill[data-f]::before{content:"";display:none;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.pill[data-f="新訂單"]::before,.pill[data-f="已確認"]::before,.pill[data-f="已出貨"]::before,.pill[data-f="已收款"]::before,.pill[data-f="已完成"]::before,.pill[data-f="已取消"]::before{display:inline-block}
+.pill[data-f="新訂單"]::before{background:#D8482A}.pill[data-f="已確認"]::before{background:#E8B100}.pill[data-f="已出貨"]::before{background:#2F7FC8}
+.pill[data-f="已收款"]::before{background:#8A4FC7}.pill[data-f="已完成"]::before{background:#4FA02A}.pill[data-f="已取消"]::before{background:#8B857C}
+.pill.on[data-f]::before{box-shadow:0 0 0 2px #fff}
+.ord.sx1{border-left:6px solid #E8B100}.ord.sx2{border-left:6px solid #2F7FC8}.ord.sx3{border-left:6px solid #8A4FC7}.ord.sx4{border-left:6px solid #4FA02A}.ord.sx5{border-left:6px solid #B5AFA6}
 </style>
 </head>
 <body>
@@ -319,6 +327,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('en-US');
 const STS=['新訂單','已確認','已出貨','已收款','已完成','已取消'];
+const STBG={'新訂單':'#FBD9D0','已確認':'#FFE9A8','已出貨':'#CFE3F7','已收款':'#E5D6F5','已完成':'#CDEBB5','已取消':'#E3E0DB'},STFG={'新訂單':'#A83219','已確認':'#6B4200','已出貨':'#16497A','已收款':'#582A86','已完成':'#245C0E','已取消':'#5F5952'};
 let CODE='',ORD=[],PRD=[],FIL='全部',editImgs=[];
 const msg=(el,t,ok)=>{el.className=ok?'ok':'err';el.textContent=t;el.classList.toggle('hide',!t);};
 const errTxt=e=>e.status===401||/unauthorized/i.test(e.message)?'通關碼不正確或已失效，請重新登入':(e.message||'發生錯誤');
@@ -522,10 +531,10 @@ function renderOrders(){
   const L=ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));
   renderRsum(L);$('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
     const rows=o.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td class="n">NT$ '+money(i.price)+'</td><td class="n">'+i.qty+(i.free?' ＋贈 '+i.free:'')+'</td><td class="n">NT$ '+money(i.price*i.qty)+'</td></tr>').join('');
-    return '<div class="ord'+(o.status==='新訂單'?' new':'')+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div>'+jb(o)+'</div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
+    return '<div class="ord'+(o.status==='新訂單'?' new':' sx'+si)+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div>'+jb(o)+'</div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
     +'<div class="obody"><dl><dt>電話</dt><dd>'+esc(o.tel)+'</dd><dt>取貨方式</dt><dd>'+esc(o.delivery)+(o.addr?'｜'+esc(o.addr):'')+'</dd><dt>付款方式</dt><dd>'+esc(o.pay)+(o.pay==='轉帳匯款'?'　<b style="color:var(--red)">末5碼：'+(o.last5?esc(o.last5):'未填')+'</b>':'')+'</dd>'+(o.note?'<dt>顧客備註</dt><dd>'+esc(o.note)+'</dd>':'')+'</dl>'
     +rwBody(o)+'<table class="it"><thead><tr><th>品項</th><th class="n">單價</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" class="n">罐數（購買＋贈品）</td><td class="n">'+jarsOf(o).b+' ＋ '+jarsOf(o).f+' ＝ <b>'+jarsOf(o).t+' 罐</b></td></tr><tr><td colspan="3" class="n">運費</td><td class="n">NT$ '+money(o.ship)+'</td></tr><tr><td colspan="3" class="n"><b>合計</b></td><td class="n"><b>NT$ '+money(o.total)+'</b></td></tr></tfoot></table>'
-    +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn o sm" data-edito="'+o.id+'">✏️ 編輯訂單</button><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
+    +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option style="background:'+STBG[s]+';color:'+STFG[s]+'"'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn o sm" data-edito="'+o.id+'">✏️ 編輯訂單</button><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
 }
 $('olist').addEventListener('click',async e=>{
   const h=e.target.closest('[data-open]');if(h){document.getElementById('o'+h.dataset.open).classList.toggle('open');return;}
