@@ -208,7 +208,7 @@ table.it td.n,table.it th.n{text-align:right}
       <div class="stats" id="stats"></div>
       <div class="bar" id="fbar"></div>
       <div class="rpt" id="rpt"></div>
-      <div class="bar"><input class="in" id="q" placeholder="搜尋：訂單編號、姓名、電話" aria-label="搜尋訂單"><button class="btn g sm" id="reload" type="button">重新整理</button><button class="btn o sm" id="csv" type="button">匯出 Excel</button><span class="note" id="upd"></span></div>
+      <div class="bar"><input class="in" id="q" placeholder="搜尋：訂單編號、姓名、電話" aria-label="搜尋訂單"><label class="l" for="sortby" style="margin:0">排序</label><select class="in" id="sortby" aria-label="訂單排序" style="max-width:190px"><option value="new">下單時間：新 → 舊</option><option value="old">下單時間：舊 → 新</option><option value="amt-d">金額：高 → 低</option><option value="amt-a">金額：低 → 高</option><option value="jar-d">罐數：多 → 少</option><option value="jar-a">罐數：少 → 多</option><option value="st">訂單狀態（新訂單優先）</option><option value="name">客戶姓名</option></select><button class="btn g sm" id="reload" type="button">重新整理</button><button class="btn o sm" id="csv" type="button">匯出 Excel</button><span class="note" id="upd"></span></div>
       <div class="bar" id="dbar"><label class="l" for="d1" style="margin:0">日期區間</label><input class="in" type="date" id="d1" aria-label="開始日期" style="max-width:170px"><span>～</span><input class="in" type="date" id="d2" aria-label="結束日期" style="max-width:170px"><button class="pill" data-rg="today" type="button">今天</button><button class="pill" data-rg="7" type="button">近 7 天</button><button class="pill" data-rg="month" type="button">本月</button><button class="pill" data-rg="" type="button">清除</button></div>
       <div class="rsum" id="rsum"></div>
       <div id="rwbox"></div>
@@ -525,14 +525,20 @@ function renderStats(){
   $('fbar').innerHTML=['全部'].concat(STS,['回購客人'],SRC).map(s=>'<button class="pill'+(FIL===s?' on':'')+'" data-f="'+s+'">'+s+'<i>'+cnt(s)+'</i></button>').join('');
 }
 $('fbar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){FIL=b.dataset.f;renderStats();renderOrders();$('olist').scrollIntoView({behavior:'smooth',block:'start'});}});
-$('q').addEventListener('input',()=>renderOrders());
+$('q').addEventListener('input',()=>renderOrders());$('sortby').addEventListener('change',()=>renderOrders());
 ['d1','d2'].forEach(id=>$(id).addEventListener('change',()=>renderOrders()));
 $('dbar').addEventListener('click',e=>{const b=e.target.closest('[data-rg]');if(!b)return;const r=b.dataset.rg,td=dayKey(Date.now());
   if(r==='today'){$('d1').value=td;$('d2').value=td;}else if(r==='7'){$('d1').value=dayKey(Date.now()-6*864e5);$('d2').value=td;}else if(r==='month'){$('d1').value=td.slice(0,8)+'01';$('d2').value=td;}else{$('d1').value='';$('d2').value='';}
   renderOrders();});
+const SORTS={new:(a,b)=>new Date(b.created_at)-new Date(a.created_at),old:(a,b)=>new Date(a.created_at)-new Date(b.created_at),
+  'amt-d':(a,b)=>b.total-a.total,'amt-a':(a,b)=>a.total-b.total,
+  'jar-d':(a,b)=>{const x=jarsOf(a),y=jarsOf(b);return (y.b+y.f)-(x.b+x.f);},'jar-a':(a,b)=>{const x=jarsOf(a),y=jarsOf(b);return (x.b+x.f)-(y.b+y.f);},
+  st:(a,b)=>STS.indexOf(a.status)-STS.indexOf(b.status)||new Date(b.created_at)-new Date(a.created_at),
+  name:(a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hant')||new Date(b.created_at)-new Date(a.created_at)};
+function visibleOrders(){const q=$('q').value.trim().toLowerCase();
+  return ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q))).sort(SORTS[$('sortby').value]||SORTS.new);}
 function renderOrders(){
-  const q=$('q').value.trim().toLowerCase();
-  const L=ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));
+  const L=visibleOrders();
   renderRsum(L);$('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
     const rows=o.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td class="n">NT$ '+money(i.price)+'</td><td class="n">'+i.qty+(i.free?' ＋贈 '+i.free:'')+'</td><td class="n">NT$ '+money(i.price*i.qty)+'</td></tr>').join('');
     return '<div class="ord'+(o.status==='新訂單'?' new':' sx'+si)+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+jb(o)+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div></div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
@@ -573,7 +579,7 @@ $('oform').addEventListener('submit',async e=>{e.preventDefault();const L=eItems
   catch(er){msg($('oe-err'),'儲存失敗：'+errTxt(er));}
   b.disabled=false;});
 /* 匯出 Excel（SheetJS，點擊時才載入；載入失敗退回 CSV） */
-function filteredOrders(){const q=$('q').value.trim().toLowerCase();return ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));}
+function filteredOrders(){return visibleOrders();}
 const tpe=d=>new Date(d).toLocaleString('sv-SE',{timeZone:'Asia/Taipei'}).slice(0,16);
 function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='../assets/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 function exportCsv(L){
