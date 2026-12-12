@@ -163,7 +163,7 @@ table.it td.n,table.it th.n{text-align:right}
 .tg2{display:inline-block;font-size:12px;border-radius:999px;padding:0 10px;font-weight:700}
 .tg2.a{background:#FFF0D9;color:#9A5A00}.tg2.b{background:var(--green-l);color:var(--green-d)}
 .jb{display:inline-block;font-size:14px;font-weight:700;color:var(--green-d);background:var(--green-l);border-radius:8px;padding:0 8px;margin-left:8px;white-space:nowrap;vertical-align:1px}
-.rsum{background:var(--green-l);color:var(--green-d);border-radius:10px;padding:8px 14px;margin:0 0 14px;font-weight:500}
+.rsum{margin:0 0 14px}.rs-h{color:var(--green-d);font-weight:700;margin-bottom:8px}.rs-h span{color:var(--ink2);font-weight:400;font-size:14px}.rs-g{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:12px}.rs-g .stat{border-color:#CBDDA5;background:var(--green-l)}.rs-g .stat b{font-size:24px}@media(max-width:760px){.rs-g{grid-template-columns:1fr}}
 
 /* 狀態顏色：每個狀態不同色 */
 .pill[data-f]::before{content:"";display:none;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -443,8 +443,12 @@ function markRepeat(){ /* 依電話算「第幾次下單」：同一電話、不
 const jarsOf=o=>{let b=0,f=0;(o.items||[]).forEach(i=>{if(i.price<0)return;b+=i.qty||0;f+=i.free||0;});return{b:b,f:f,t:b+f};};
 const jb=o=>{const j=jarsOf(o);return '<span class="jb" title="購買 '+j.b+' 罐＋贈品 '+j.f+' 罐＝共 '+j.t+' 罐">購'+j.b+'+贈'+j.f+'='+j.t+'</span>';};
 const inRange=o=>{const k=dayKey(o.created_at),a=$('d1').value,z=$('d2').value;return (!a||k>=a)&&(!z||k<=z);};
-function renderRsum(L){const live=L.filter(o=>o.status!=='已取消'),j=live.reduce((a,o)=>{const x=jarsOf(o);a.b+=x.b;a.f+=x.f;return a;},{b:0,f:0}),a=$('d1').value,z=$('d2').value;
-  $('rsum').innerHTML=(a||z?'<b>'+(a||'最早')+' ～ '+(z||'今天')+'</b>　':'')+'目前列表 <b>'+L.length+'</b> 筆（不含已取消 <b>'+live.length+'</b> 筆）｜金額 <b>NT$ '+money(live.reduce((t,o)=>t+o.total,0))+'</b>｜購買 <b>'+j.b+'</b> 罐 ＋ 贈品 <b>'+j.f+'</b> 罐 ＝ 共 <b>'+(j.b+j.f)+'</b> 罐';}
+function renderRsum(L){const live=L.filter(o=>o.status!=='已取消'),j=live.reduce((a,o)=>{const x=jarsOf(o);a.b+=x.b;a.f+=x.f;return a;},{b:0,f:0}),a=$('d1').value,z=$('d2').value,cx=L.length-live.length;
+  const lab=(a||z)?(a||'最早')+' ～ '+(z||'今天'):'全部日期';
+  $('rsum').innerHTML='<div class="rs-h">篩選結果：<b>'+lab+'</b>'+(cx?'　<span>（已取消 '+cx+' 筆不計入）</span>':'')+'</div><div class="rs-g">'
+   +'<div class="stat"><small>總訂單筆數</small><b>'+live.length+' 筆</b></div>'
+   +'<div class="stat"><small>罐數　購 ＋ 贈 ＝ 總</small><b>購'+j.b+' ＋ 贈'+j.f+' ＝ '+(j.b+j.f)+' 罐</b></div>'
+   +'<div class="stat"><small>總金額</small><b>NT$ '+money(live.reduce((t,o)=>t+o.total,0))+'</b></div></div>';}
 const matchFil=o=>FIL==='全部'||(FIL==='回購客人'?o._cn>=2:FIL.startsWith('來源：')?o.source===FIL.slice(3):o.status===FIL);
 /* 推薦人：解析備註裡的【推薦單號】或【推薦人手機後4碼】，對照其他客人的訂單 */
 const RW=10, RW_TAG='【回饋已發】', PAID=['已收款','已完成']; /* 回饋：新客每罐(付費罐數) NT$10，朋友付款後才算 */
