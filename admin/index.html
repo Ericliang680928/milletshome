@@ -162,6 +162,8 @@ table.it td.n,table.it th.n{text-align:right}
 .stbl .ac{display:flex;gap:6px;justify-content:flex-end}
 .tg2{display:inline-block;font-size:12px;border-radius:999px;padding:0 10px;font-weight:700}
 .tg2.a{background:#FFF0D9;color:#9A5A00}.tg2.b{background:var(--green-l);color:var(--green-d)}
+.jb{font-size:13px;font-weight:700;color:var(--green-d);margin-top:2px}
+.rsum{background:var(--green-l);color:var(--green-d);border-radius:10px;padding:8px 14px;margin:0 0 14px;font-weight:500}
 </style>
 </head>
 <body>
@@ -199,6 +201,8 @@ table.it td.n,table.it th.n{text-align:right}
       <div class="bar" id="fbar"></div>
       <div class="rpt" id="rpt"></div>
       <div class="bar"><input class="in" id="q" placeholder="搜尋：訂單編號、姓名、電話" aria-label="搜尋訂單"><button class="btn g sm" id="reload" type="button">重新整理</button><button class="btn o sm" id="csv" type="button">匯出 Excel</button><span class="note" id="upd"></span></div>
+      <div class="bar" id="dbar"><label class="l" for="d1" style="margin:0">日期區間</label><input class="in" type="date" id="d1" aria-label="開始日期" style="max-width:170px"><span>～</span><input class="in" type="date" id="d2" aria-label="結束日期" style="max-width:170px"><button class="pill" data-rg="today" type="button">今天</button><button class="pill" data-rg="7" type="button">近 7 天</button><button class="pill" data-rg="month" type="button">本月</button><button class="pill" data-rg="" type="button">清除</button></div>
+      <div class="rsum" id="rsum"></div>
       <div id="rwbox"></div>
       <div id="fubox"></div>
       <div id="olist"></div>
@@ -427,6 +431,11 @@ function markRepeat(){ /* 依電話算「第幾次下單」：同一電話、不
   ORD.filter(o=>o.status!=='已取消').sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).forEach(o=>{const k=normTel(o.tel);(g[k]=g[k]||[]).push(o);});
   Object.values(g).forEach(a=>a.forEach((o,i)=>{o._n=i+1;o._cn=a.length;}));
 }
+const jarsOf=o=>{let b=0,f=0;(o.items||[]).forEach(i=>{if(i.price<0)return;b+=i.qty||0;f+=i.free||0;});return{b:b,f:f,t:b+f};};
+const jb=o=>{const j=jarsOf(o);return '<div class="jb">購買 '+j.b+' 罐 ＋ 贈品 '+j.f+' 罐 ＝ 共 '+j.t+' 罐</div>';};
+const inRange=o=>{const k=dayKey(o.created_at),a=$('d1').value,z=$('d2').value;return (!a||k>=a)&&(!z||k<=z);};
+function renderRsum(L){const live=L.filter(o=>o.status!=='已取消'),j=live.reduce((a,o)=>{const x=jarsOf(o);a.b+=x.b;a.f+=x.f;return a;},{b:0,f:0}),a=$('d1').value,z=$('d2').value;
+  $('rsum').innerHTML=(a||z?'<b>'+(a||'最早')+' ～ '+(z||'今天')+'</b>　':'')+'目前列表 <b>'+L.length+'</b> 筆（不含已取消 <b>'+live.length+'</b> 筆）｜金額 <b>NT$ '+money(live.reduce((t,o)=>t+o.total,0))+'</b>｜購買 <b>'+j.b+'</b> 罐 ＋ 贈品 <b>'+j.f+'</b> 罐 ＝ 共 <b>'+(j.b+j.f)+'</b> 罐';}
 const matchFil=o=>FIL==='全部'||(FIL==='回購客人'?o._cn>=2:FIL.startsWith('來源：')?o.source===FIL.slice(3):o.status===FIL);
 /* 推薦人：解析備註裡的【推薦單號】或【推薦人手機後4碼】，對照其他客人的訂單 */
 const RW=10, RW_TAG='【回饋已發】', PAID=['已收款','已完成']; /* 回饋：新客每罐(付費罐數) NT$10，朋友付款後才算 */
@@ -494,7 +503,7 @@ function renderStats(){
   markRepeat();renderRewards();renderFollow();
   const today=dayKey(new Date()),live=ORD.filter(o=>o.status!=='已取消'),td=live.filter(o=>dayKey(o.created_at)===today);
   const sum=a=>a.reduce((x,o)=>x+o.total,0),pend=ORD.filter(o=>o.status==='新訂單').length;
-  const jars=live.reduce((x,o)=>x+o.items.reduce((y,i)=>y+i.qty+(i.free||0),0),0);
+  const jars=live.reduce((x,o)=>x+jarsOf(o).t,0);
   $('stats').innerHTML=[['待處理新訂單',pend+' 筆',pend?'hot':''],['今日訂單',td.length+' 筆',''],['今日金額','NT$ '+money(sum(td)),''],['累計（不含取消）','NT$ '+money(sum(live))+'<small style="font-family:inherit;font-size:13px;color:var(--ink2)">　共 '+jars+' 件出貨量</small>','']].map(s=>'<div class="stat '+s[2]+'"><small>'+s[0]+'</small><b>'+s[1]+'</b></div>').join('');
   const cnt=s=>s==='全部'?ORD.length:s==='回購客人'?ORD.filter(o=>o._cn>=2).length:s.startsWith('來源：')?ORD.filter(o=>o.source===s.slice(3)).length:ORD.filter(o=>o.status===s).length;
   const SRC=[...new Set(ORD.map(o=>o.source).filter(Boolean))].map(x=>'來源：'+x);
@@ -504,14 +513,18 @@ function renderStats(){
 }
 $('fbar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){FIL=b.dataset.f;renderStats();renderOrders();$('olist').scrollIntoView({behavior:'smooth',block:'start'});}});
 $('q').addEventListener('input',()=>renderOrders());
+['d1','d2'].forEach(id=>$(id).addEventListener('change',()=>renderOrders()));
+$('dbar').addEventListener('click',e=>{const b=e.target.closest('[data-rg]');if(!b)return;const r=b.dataset.rg,td=dayKey(Date.now());
+  if(r==='today'){$('d1').value=td;$('d2').value=td;}else if(r==='7'){$('d1').value=dayKey(Date.now()-6*864e5);$('d2').value=td;}else if(r==='month'){$('d1').value=td.slice(0,8)+'01';$('d2').value=td;}else{$('d1').value='';$('d2').value='';}
+  renderOrders();});
 function renderOrders(){
   const q=$('q').value.trim().toLowerCase();
-  const L=ORD.filter(o=>matchFil(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));
-  $('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
+  const L=ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));
+  renderRsum(L);$('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
     const rows=o.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td class="n">NT$ '+money(i.price)+'</td><td class="n">'+i.qty+(i.free?' ＋贈 '+i.free:'')+'</td><td class="n">NT$ '+money(i.price*i.qty)+'</td></tr>').join('');
-    return '<div class="ord'+(o.status==='新訂單'?' new':'')+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div></div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
+    return '<div class="ord'+(o.status==='新訂單'?' new':'')+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div>'+jb(o)+'</div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
     +'<div class="obody"><dl><dt>電話</dt><dd>'+esc(o.tel)+'</dd><dt>取貨方式</dt><dd>'+esc(o.delivery)+(o.addr?'｜'+esc(o.addr):'')+'</dd><dt>付款方式</dt><dd>'+esc(o.pay)+(o.pay==='轉帳匯款'?'　<b style="color:var(--red)">末5碼：'+(o.last5?esc(o.last5):'未填')+'</b>':'')+'</dd>'+(o.note?'<dt>顧客備註</dt><dd>'+esc(o.note)+'</dd>':'')+'</dl>'
-    +rwBody(o)+'<table class="it"><thead><tr><th>品項</th><th class="n">單價</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" class="n">運費</td><td class="n">NT$ '+money(o.ship)+'</td></tr><tr><td colspan="3" class="n"><b>合計</b></td><td class="n"><b>NT$ '+money(o.total)+'</b></td></tr></tfoot></table>'
+    +rwBody(o)+'<table class="it"><thead><tr><th>品項</th><th class="n">單價</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" class="n">罐數（購買＋贈品）</td><td class="n">'+jarsOf(o).b+' ＋ '+jarsOf(o).f+' ＝ <b>'+jarsOf(o).t+' 罐</b></td></tr><tr><td colspan="3" class="n">運費</td><td class="n">NT$ '+money(o.ship)+'</td></tr><tr><td colspan="3" class="n"><b>合計</b></td><td class="n"><b>NT$ '+money(o.total)+'</b></td></tr></tfoot></table>'
     +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn o sm" data-edito="'+o.id+'">✏️ 編輯訂單</button><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
 }
 $('olist').addEventListener('click',async e=>{
@@ -547,7 +560,7 @@ $('oform').addEventListener('submit',async e=>{e.preventDefault();const L=eItems
   catch(er){msg($('oe-err'),'儲存失敗：'+errTxt(er));}
   b.disabled=false;});
 /* 匯出 Excel（SheetJS，點擊時才載入；載入失敗退回 CSV） */
-function filteredOrders(){const q=$('q').value.trim().toLowerCase();return ORD.filter(o=>matchFil(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));}
+function filteredOrders(){const q=$('q').value.trim().toLowerCase();return ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q)));}
 const tpe=d=>new Date(d).toLocaleString('sv-SE',{timeZone:'Asia/Taipei'}).slice(0,16);
 function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='../assets/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 function exportCsv(L){
