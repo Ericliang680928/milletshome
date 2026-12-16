@@ -594,17 +594,20 @@ function slipHtml(o){const j=jarsOf(o),cod=o.pay==='貨到付款',tm=new Date(o.
   +(cod?'<div class="cod">貨到付款　收款金額　NT$ '+money(o.total)+'</div>':'')
   +(o.note?'<div class="note"><b>顧客備註：</b>'+esc(o.note)+'</div>':'')
   +'<div class="chk"><span>□ 已核對品項</span><span>□ 已包裝</span><span>□ 已出貨　日期：＿＿＿＿＿</span><span>物流單號：＿＿＿＿＿＿＿＿＿＿＿＿</span></div></section>';}
-const SLIP_CSS='@page{size:A4;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#222;font-size:13px}.slip{page-break-after:always;padding:2mm}.slip:last-child{page-break-after:auto}'
+const SLIP_CSS='@page{size:A4;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#222;font-size:13px}.pg{height:280mm;page-break-after:always;display:flex;flex-direction:column}.pg:last-child{page-break-after:auto}.pg .slip{flex:1 1 0;min-height:0;overflow:hidden;padding:3mm 4mm}.pg .slip+.slip{border-top:1.5px dashed #888;position:relative}.pg .slip+.slip:before{content:"✂ 裁切線";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:#fff;padding:0 8px;font-size:10px;color:#888}.pg.one .slip{flex:none}header{padding-bottom:5px!important;margin-bottom:6px!important}.slip table{margin-bottom:6px}.slip .meta{margin-bottom:6px}.slip .meta div{padding:4px 8px}.kv th,.kv td{padding:4px 8px!important}.it th,.it td{padding:4px 8px!important}.cod{font-size:17px!important;padding:6px!important;margin-bottom:6px!important}.note{padding:5px 8px!important;margin-bottom:6px!important}.chk{margin-top:8px!important;padding-top:6px!important;font-size:12px}'
  +'header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #5C7A1F;padding-bottom:8px;margin-bottom:10px}.lg{font-size:22px;color:#5C7A1F;display:block}header small{color:#666}h1{margin:0;font-size:26px;letter-spacing:6px}'
  +'.meta{display:flex;gap:10px;margin-bottom:10px}.meta div{flex:1;background:#F1F6E4;border-radius:6px;padding:6px 10px}.meta span{display:block;font-size:11px;color:#666}'
  +'table{width:100%;border-collapse:collapse;margin-bottom:10px}.kv th{width:84px;white-space:nowrap;text-align:left;color:#666;font-weight:500;padding:6px 8px;border:1px solid #ccc;background:#fafafa}.kv td{padding:6px 8px;border:1px solid #ccc}.big{font-size:16px}'
  +'.it th{background:#5C7A1F;color:#fff;padding:6px 8px;text-align:left}.it td{padding:7px 8px;border-bottom:1px solid #ddd}.n{text-align:right!important}.it tfoot td{border-bottom:1px solid #ddd}.it .tot td{font-size:16px;font-weight:700;border-top:2px solid #222}'
  +'.cod{border:2px solid #C0391B;color:#C0391B;font-size:20px;font-weight:700;text-align:center;padding:10px;border-radius:8px;margin-bottom:10px}.note{border:1px dashed #999;padding:8px 10px;border-radius:6px;margin-bottom:10px}'
  +'.chk{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:16px;padding-top:10px;border-top:1px dashed #999;color:#444}';
+/* 一張 A4 印兩筆（上下各一，中間裁切線）；品項太多（超過 6 種）的單獨佔一張 */
+function slipPages(L){const out=[];let cur=[];const flush=()=>{if(cur.length){out.push('<div class="pg'+(cur.length<2?' one':'')+'">'+cur.map(slipHtml).join('')+'</div>');cur=[];}};
+  L.forEach(o=>{if(o.items.length>6){flush();out.push('<div class="pg one">'+slipHtml(o)+'</div>');}else{cur.push(o);if(cur.length===2)flush();}});flush();return out.join('');}
 function printSlips(L){L=(L||[]).filter(Boolean);if(!L.length){alert('目前沒有可列印的訂單');return;}
   if(L.length>30&&!confirm('共 '+L.length+' 筆訂單，將列印 '+L.length+' 張出貨單，確定？'))return;
   let f=document.getElementById('prtframe');if(f)f.remove();f=document.createElement('iframe');f.id='prtframe';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-  f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><title>出貨單</title><style>'+SLIP_CSS+'</style></head><body>'+L.map(slipHtml).join('')+'</body></html>';
+  f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><title>出貨單</title><style>'+SLIP_CSS+'</style></head><body>'+slipPages(L)+'</body></html>';
   f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(_){alert('無法開啟列印，請改用瀏覽器的列印功能');}};document.body.appendChild(f);}
 $('prtall').onclick=()=>printSlips(filteredOrders().filter(o=>o.status!=='已取消'));
 /* 匯出 Excel（SheetJS，點擊時才載入；載入失敗退回 CSV） */
