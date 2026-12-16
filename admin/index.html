@@ -163,7 +163,7 @@ table.it td.n,table.it th.n{text-align:right}
 .tg2{display:inline-block;font-size:12px;border-radius:999px;padding:0 10px;font-weight:700}
 .tg2.a{background:#FFF0D9;color:#9A5A00}.tg2.b{background:var(--green-l);color:var(--green-d)}
 .jb{display:inline-block;font-size:14px;font-weight:700;color:var(--green-d);background:var(--green-l);border-radius:8px;padding:0 8px;margin-left:8px;white-space:nowrap;vertical-align:1px}
-.rsum{margin:0 0 14px}.rs-h{color:var(--green-d);font-weight:700;margin-bottom:8px}.rs-h span{color:var(--ink2);font-weight:400;font-size:14px}.rs-g{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:12px}.rs-g .stat{border-color:#CBDDA5;background:var(--green-l)}.rs-g .stat b{font-size:24px}@media(max-width:760px){.rs-g{grid-template-columns:1fr}}
+.pk{width:18px;height:18px;vertical-align:-3px;margin-right:4px;accent-color:var(--green)}.pkbar{display:inline-flex;gap:6px;flex-wrap:wrap}.rsum{margin:0 0 14px}.rs-h{color:var(--green-d);font-weight:700;margin-bottom:8px}.rs-h span{color:var(--ink2);font-weight:400;font-size:14px}.rs-g{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:12px}.rs-g .stat{border-color:#CBDDA5;background:var(--green-l)}.rs-g .stat b{font-size:24px}@media(max-width:760px){.rs-g{grid-template-columns:1fr}}
 
 /* 狀態顏色：每個狀態不同色 */
 .pill[data-f]::before{content:"";display:none;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -208,7 +208,7 @@ table.it td.n,table.it th.n{text-align:right}
       <div class="stats" id="stats"></div>
       <div class="bar" id="fbar"></div>
       <div class="rpt" id="rpt"></div>
-      <div class="bar"><input class="in" id="q" placeholder="搜尋：訂單編號、姓名、電話" aria-label="搜尋訂單"><label class="l" for="sortby" style="margin:0">排序</label><select class="in" id="sortby" aria-label="訂單排序" style="max-width:190px"><option value="new">下單時間：新 → 舊</option><option value="old">下單時間：舊 → 新</option><option value="amt-d">金額：高 → 低</option><option value="amt-a">金額：低 → 高</option><option value="jar-d">罐數：多 → 少</option><option value="jar-a">罐數：少 → 多</option><option value="st">訂單狀態（新訂單優先）</option><option value="name">客戶姓名</option></select><button class="btn g sm" id="reload" type="button">重新整理</button><button class="btn o sm" id="csv" type="button">匯出 Excel</button><button class="btn g sm" id="prtall" type="button">🖨️ 列印出貨單（目前篩選）</button><span class="note" id="upd"></span></div>
+      <div class="bar"><input class="in" id="q" placeholder="搜尋：訂單編號、姓名、電話" aria-label="搜尋訂單"><label class="l" for="sortby" style="margin:0">排序</label><select class="in" id="sortby" aria-label="訂單排序" style="max-width:190px"><option value="new">下單時間：新 → 舊</option><option value="old">下單時間：舊 → 新</option><option value="amt-d">金額：高 → 低</option><option value="amt-a">金額：低 → 高</option><option value="jar-d">罐數：多 → 少</option><option value="jar-a">罐數：少 → 多</option><option value="st">訂單狀態（新訂單優先）</option><option value="name">客戶姓名</option></select><button class="btn g sm" id="reload" type="button">重新整理</button><button class="btn o sm" id="csv" type="button">匯出 Excel</button><button class="btn g sm" id="prtall" type="button">🖨️ 列印出貨單（目前篩選）</button><span class="pkbar"><button class="btn o sm" id="pkall" type="button">全選目前篩選</button><button class="btn o sm" id="pkclr" type="button">清除勾選</button><button class="btn sm" id="pkprt" type="button" disabled>🖨️ 列印勾選的（0）</button></span><span class="note" id="upd"></span></div>
       <div class="bar" id="dbar"><label class="l" for="d1" style="margin:0">日期區間</label><input class="in" type="date" id="d1" aria-label="開始日期" style="max-width:170px"><span>～</span><input class="in" type="date" id="d2" aria-label="結束日期" style="max-width:170px"><button class="pill" data-rg="today" type="button">今天</button><button class="pill" data-rg="7" type="button">近 7 天</button><button class="pill" data-rg="month" type="button">本月</button><button class="pill" data-rg="" type="button">清除</button></div>
       <div class="rsum" id="rsum"></div>
       <div id="rwbox"></div>
@@ -328,7 +328,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const money=n=>Number(n||0).toLocaleString('en-US');
 const STS=['新訂單','已確認','已出貨','已收款','已完成','已取消'];
 const STBG={'新訂單':'#FBD9D0','已確認':'#FFE9A8','已出貨':'#CFE3F7','已收款':'#E5D6F5','已完成':'#CDEBB5','已取消':'#E3E0DB'},STFG={'新訂單':'#A83219','已確認':'#6B4200','已出貨':'#16497A','已收款':'#582A86','已完成':'#245C0E','已取消':'#5F5952'};
-let CODE='',ORD=[],PRD=[],FIL=new Set(),editImgs=[];
+const SEL=new Set();let CODE='',ORD=[],PRD=[],FIL=new Set(),editImgs=[];
 const msg=(el,t,ok)=>{el.className=ok?'ok':'err';el.textContent=t;el.classList.toggle('hide',!t);};
 const errTxt=e=>e.status===401||/unauthorized/i.test(e.message)?'通關碼不正確或已失效，請重新登入':(e.message||'發生錯誤');
 async function api(fn,args){args=Object.assign({code:CODE},args||{});try{return await mfRpc(fn,args);}catch(e){if(/unauthorized|28000/i.test(e.message)){logout(true);}throw e;}}
@@ -540,14 +540,15 @@ function visibleOrders(){const q=$('q').value.trim().toLowerCase();
   return ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||(o.order_no+o.name+o.tel+(o.source||'')+(o.note||'')).toLowerCase().includes(q))).sort(SORTS[$('sortby').value]||SORTS.new);}
 function renderOrders(){
   const L=visibleOrders();
-  renderRsum(L);$('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
+  renderRsum(L);updPick();$('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
     const rows=o.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td class="n">NT$ '+money(i.price)+'</td><td class="n">'+i.qty+(i.free?' ＋贈 '+i.free:'')+'</td><td class="n">NT$ '+money(i.price*i.qty)+'</td></tr>').join('');
-    return '<div class="ord'+(o.status==='新訂單'?' new':' sx'+si)+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no">'+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+jb(o)+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div></div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
+    return '<div class="ord'+(o.status==='新訂單'?' new':' sx'+si)+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no"><input type="checkbox" class="pk" data-pick="'+o.id+'" aria-label="勾選列印"'+(SEL.has(o.id)?' checked':'')+'> '+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+jb(o)+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(o.pay)+'</div></div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
     +'<div class="obody"><dl><dt>電話</dt><dd>'+esc(o.tel)+'</dd><dt>取貨方式</dt><dd>'+esc(o.delivery)+(o.addr?'｜'+esc(o.addr):'')+'</dd><dt>付款方式</dt><dd>'+esc(o.pay)+(o.pay==='轉帳匯款'?'　<b style="color:var(--red)">末5碼：'+(o.last5?esc(o.last5):'未填')+'</b>':'')+'</dd>'+(o.note?'<dt>顧客備註</dt><dd>'+esc(o.note)+'</dd>':'')+'</dl>'
     +rwBody(o)+'<table class="it"><thead><tr><th>品項</th><th class="n">單價</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" class="n">罐數（購買＋贈品）</td><td class="n">'+jarsOf(o).b+' ＋ '+jarsOf(o).f+' ＝ <b>'+jarsOf(o).t+' 罐</b></td></tr><tr><td colspan="3" class="n">運費</td><td class="n">NT$ '+money(o.ship)+'</td></tr><tr><td colspan="3" class="n"><b>合計</b></td><td class="n"><b>NT$ '+money(o.total)+'</b></td></tr></tfoot></table>'
     +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option style="background:'+STBG[s]+';color:'+STFG[s]+'"'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn g sm" type="button" data-prt="'+o.id+'">🖨️ 列印出貨單</button><button class="btn o sm" data-edito="'+o.id+'">✏️ 編輯訂單</button><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
 }
 $('olist').addEventListener('click',async e=>{
+  const pk=e.target.closest('[data-pick]');if(pk){const id=+pk.dataset.pick;pk.checked?SEL.add(id):SEL.delete(id);updPick();return;}
   const h=e.target.closest('[data-open]');if(h){document.getElementById('o'+h.dataset.open).classList.toggle('open');return;}
   const pr=e.target.closest('[data-prt]');if(pr){printSlips([ORD.find(x=>x.id===+pr.dataset.prt)]);return;}
   const ed=e.target.closest('[data-edito]');if(ed){openEdit(+ed.dataset.edito);return;}
@@ -609,6 +610,10 @@ function printSlips(L){L=(L||[]).filter(Boolean);if(!L.length){alert('目前沒�
   let f=document.getElementById('prtframe');if(f)f.remove();f=document.createElement('iframe');f.id='prtframe';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
   f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><title>出貨單</title><style>'+SLIP_CSS+'</style></head><body>'+slipPages(L)+'</body></html>';
   f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(_){alert('無法開啟列印，請改用瀏覽器的列印功能');}};document.body.appendChild(f);}
+function updPick(){const n=ORD.filter(o=>SEL.has(o.id)).length,b=$('pkprt');b.textContent='🖨️ 列印勾選的（'+n+'）';b.disabled=!n;}
+$('pkall').onclick=()=>{filteredOrders().forEach(o=>SEL.add(o.id));renderOrders();updPick();};
+$('pkclr').onclick=()=>{SEL.clear();renderOrders();updPick();};
+$('pkprt').onclick=()=>printSlips(ORD.filter(o=>SEL.has(o.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)));
 $('prtall').onclick=()=>printSlips(filteredOrders().filter(o=>o.status!=='已取消'));
 /* 匯出 Excel（SheetJS，點擊時才載入；載入失敗退回 CSV） */
 function filteredOrders(){return visibleOrders();}
