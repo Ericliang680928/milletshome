@@ -1,0 +1,13 @@
+# 米樂家食材 Millet's Home
+
+> 米樂家食材是苗栗的食材供應商，供應餐廳、小吃攤、團膳等餐飲夥伴，也服務一般家庭，在苗栗有三間門市（苗栗門市-中苗雜貨舖、竹南門市-金春發、苑裡門市-野草便利店）。自家開發的「滿福果仁辣醬」是一罐純素的果仁辣醬（堅果辣醬）。
+
+## 主要產品
+
+- [滿福果仁辣醬（純素堅果辣醬）](https://ericliang680928.github.io/milletshome/products/manfu-chili-sauce/): 香麻小辣；內含松子、腰果、杏仁、花生、白芝麻、葵瓜子；淨重 250 公克；每罐 NT$ 350；可線上訂購，宅配到府或門市自取；宅配運費 NT$ 100，滿 NT$ 1,000 免運；含堅果類、花生、芝麻、大豆、含麩質穀物。
+
+## 其他
+
+- [線上商店](https://ericliang680928.github.io/milletshome/products/): 米樂家食材線上商店
+- [米樂家食材首頁](https://ericliang680928.github.io/milletshome/): 公司與門市簡介
+- 聯絡：電話 037-337667；LINE 官方帳號 https://lin.ee/6xBvJta
