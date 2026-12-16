@@ -1,0 +1,10 @@
+# 米樂家食材 — 允許搜尋引擎與 AI 搜尋爬蟲讀取公開頁面；後台與下單相關頁面不收錄
+User-agent: *
+Allow: /
+Disallow: /milletshome/admin/
+Disallow: /milletshome/consign/
+Disallow: /milletshome/partner/
+Disallow: /milletshome/g/
+Disallow: /milletshome/order/
+
+Sitemap: https://ericliang680928.github.io/milletshome/sitemap.xml
