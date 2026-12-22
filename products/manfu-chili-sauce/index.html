@@ -70,7 +70,6 @@
     "@type": "Brand",
     "name": "米樂家食材"
    },
-   "category": "辣醬／調味醬",
    "weight": {
     "@type": "QuantitativeValue",
     "value": 250,
@@ -88,7 +87,49 @@
     "itemCondition": "https://schema.org/NewCondition",
     "seller": {
      "@id": "https://ericliang680928.github.io/milletshome/#org"
-    }
+    },
+    "shippingDetails": [
+     {
+      "@type": "OfferShippingDetails",
+      "shippingDestination": {
+       "@type": "DefinedRegion",
+       "addressCountry": "TW"
+      },
+      "shippingRate": {
+       "@type": "MonetaryAmount",
+       "value": 100,
+       "currency": "TWD"
+      },
+      "shippingConditions": {
+       "@type": "ShippingConditions",
+       "orderValue": {
+        "@type": "MonetaryAmount",
+        "maxValue": 999,
+        "currency": "TWD"
+       }
+      }
+     },
+     {
+      "@type": "OfferShippingDetails",
+      "shippingDestination": {
+       "@type": "DefinedRegion",
+       "addressCountry": "TW"
+      },
+      "shippingRate": {
+       "@type": "MonetaryAmount",
+       "value": 0,
+       "currency": "TWD"
+      },
+      "shippingConditions": {
+       "@type": "ShippingConditions",
+       "orderValue": {
+        "@type": "MonetaryAmount",
+        "minValue": 1000,
+        "currency": "TWD"
+       }
+      }
+     }
+    ]
    }
   },
   {
