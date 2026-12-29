@@ -79,7 +79,7 @@ footer a{color:#fff}
 <script>
 /* 新產品：在 products/ 下加資料夾，再在這裡加一筆（首頁 index.html 的 PRODUCTS 也加一筆） */
 const PRODUCTS=[
-  {n:'滿福果仁辣醬',s:'純素・香麻小辣・淨重 250 公克',p:350,u:'罐',img:'manfu-chili-sauce/assets/img/jar-1.jpg',url:'manfu-chili-sauce/',promo:'買 5 送 1'}
+  {n:'滿福果仁辣醬',s:'純素・香麻小辣・淨重 250 公克',p:400,u:'罐',img:'manfu-chili-sauce/assets/img/jar-1.jpg',url:'manfu-chili-sauce/',promo:'買 5 送 1'}
 ];
 document.getElementById('grid').innerHTML=PRODUCTS.map(p=>`<a class="card" href="${p.url}"><div class="th">${p.promo?`<span class="tag">${p.promo}</span>`:''}<img src="${p.img}" alt="${p.n}"></div><div class="bd"><div class="nm">${p.n}</div><div class="sp">${p.s}</div><div class="pr">NT$ ${p.p.toLocaleString()}<small>／${p.u}</small></div><span class="go">看商品・訂購</span></div></a>`).join('')
  +`<div class="card soon"><div><div class="e">🧺</div><div class="nm" style="margin-top:6px">更多產品陸續上架</div><div class="sp">想找批發品項？請洽米樂家門市</div></div></div>`;
