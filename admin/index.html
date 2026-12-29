@@ -195,6 +195,7 @@ table.it td.n,table.it th.n{text-align:right}
       <button class="tab" data-tab="products" role="tab">商品上架</button>
       <button class="tab" data-tab="consign" role="tab">寄賣</button>
       <button class="tab" data-tab="samples" role="tab">試吃贈品</button>
+      <button class="tab" data-tab="promos" role="tab">優惠碼</button>
       <button class="tab" data-tab="settings" role="tab">設定</button>
     </nav>
     <span class="sp"></span>
@@ -250,6 +251,13 @@ table.it td.n,table.it th.n{text-align:right}
       <div class="card" style="padding:6px 14px"><table class="stbl" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th>日期</th><th>類型</th><th class="n">罐數</th><th>對象</th><th>場合</th><th>備註</th><th></th></tr></thead><tbody id="srows"></tbody></table><div class="note" id="sempty" style="padding:22px;text-align:center">載入中…</div></div>
     </section>
 
+    <!-- 優惠碼 -->
+    <section id="pane-promos" class="hide">
+      <div class="bar"><span style="flex:1"></span><button class="btn" id="pNew" type="button">＋ 新增優惠碼</button></div>
+      <p class="note" style="margin:0 0 12px">顧客在前台購物車輸入「優惠碼」後，會依這裡的設定改用<b>優惠單價</b>與<b>贈品方案</b>（價格由伺服器計算，無法被竄改）。也可把連結加上 <b>?code=代碼</b> 直接帶入，例如 …/manfu-chili-sauce/?code=VIP360。停用或刪除後立即失效；已下的訂單不受影響。</p>
+      <div class="card" style="padding:6px 14px"><table class="stbl" style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th>優惠碼</th><th>名稱</th><th class="n">優惠單價</th><th>贈品方案</th><th>期限</th><th class="n">已用／上限</th><th>狀態</th><th></th></tr></thead><tbody id="prows"></tbody></table><div class="note" id="pempty" style="padding:22px;text-align:center">載入中…</div></div>
+    </section>
+
     <!-- 設定 -->
     <section id="pane-settings" class="hide">
       <h2 style="font-size:22px;margin:20px 0 12px">運費與店家資訊</h2>
@@ -300,6 +308,18 @@ table.it td.n,table.it th.n{text-align:right}
 <div class="err hide" id="cd-err"></div>
 <div class="acts"><button type="button" class="btn o" id="cd-cancel">取消</button><button type="submit" class="btn g" id="cd-save">儲存</button></div>
 </form></dialog>
+<dialog id="pdlg"><form id="prmform" method="dialog">
+<h3 id="pd-title">新增優惠碼</h3>
+<input type="hidden" id="pd-id">
+<div class="g2"><div><label class="l" for="pd-code">優惠碼（英文字母、數字、- _；不分大小寫）</label><input class="in" id="pd-code" maxlength="30" required placeholder="例：VIP360" style="text-transform:uppercase"></div><div><label class="l" for="pd-name">名稱（顧客看得到，例：阿財米食會員價）</label><input class="in" id="pd-name" maxlength="40"></div></div>
+<div class="g2"><div><label class="l" for="pd-price">優惠單價（NT$／罐；留空 ＝ 不改價）</label><input class="in" id="pd-price" type="number" min="0" inputmode="numeric" placeholder="例：360"></div><div><label class="l" for="pd-gift">贈品方案</label><select class="in" id="pd-gift"><option value="keep">沿用商品原本的活動（目前買 5 送 1）</option><option value="none">不贈送</option><option value="custom">自訂：買 N 送 M</option></select></div></div>
+<div class="g2" id="pd-cust" style="display:none"><div><label class="l" for="pd-buy">買幾罐</label><input class="in" id="pd-buy" type="number" min="1" inputmode="numeric"></div><div><label class="l" for="pd-free">送幾罐</label><input class="in" id="pd-free" type="number" min="1" inputmode="numeric"></div></div>
+<div class="g2"><div><label class="l" for="pd-start">開始日期（留空 ＝ 立即）</label><input class="in" id="pd-start" type="date"></div><div><label class="l" for="pd-end">結束日期（含當天；留空 ＝ 不限）</label><input class="in" id="pd-end" type="date"></div></div>
+<div class="g2"><div><label class="l" for="pd-max">使用上限（幾筆訂單；留空 ＝ 不限）</label><input class="in" id="pd-max" type="number" min="1" inputmode="numeric"></div><div><label class="l" for="pd-active">狀態</label><select class="in" id="pd-active"><option value="1">啟用</option><option value="0">停用</option></select></div></div>
+<div><label class="l" for="pd-note">內部備註（顧客看不到）</label><textarea class="in" id="pd-note" rows="2" maxlength="300" style="min-height:60px"></textarea></div>
+<div class="err hide" id="pd-err"></div>
+<div class="acts"><button type="button" class="btn o" id="pd-cancel">取消</button><button type="submit" class="btn g" id="pd-save">儲存</button></div>
+</form></dialog>
 <dialog id="sdlg"><form id="sform" method="dialog">
 <h3 id="sd-title">新增試吃／贈品</h3>
 <input type="hidden" id="sd-id">
@@ -340,7 +360,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const c=$(
   catch(err){msg($('loginErr'),'無法連線到資料庫，請確認網路或 setup.sql 是否已執行');}});
 function logout(silent){CODE='';try{sessionStorage.removeItem('mf_code');}catch(_){}$('app').classList.add('hide');$('gate').classList.remove('hide');$('code').value='';if(silent===true)msg($('loginErr'),'請重新登入');else msg($('loginErr'),'');}
 $('logout').onclick=()=>logout();
-async function enter(){$('gate').classList.add('hide');$('app').classList.remove('hide');await Promise.all([loadOrders(),loadProducts(),loadSettings(),loadConsign(),loadSamples()]);}
+async function enter(){$('gate').classList.add('hide');$('app').classList.remove('hide');await Promise.all([loadOrders(),loadProducts(),loadSettings(),loadConsign(),loadSamples(),loadPromos()]);}
 (async()=>{let c='';try{c=sessionStorage.getItem('mf_code')||'';}catch(_){}if(c){try{if(await mfRpc('mf_admin_login',{code:c})){CODE=c;enter();}}catch(_){}}})();
 
 
@@ -426,8 +446,31 @@ $('scsv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"
   SMP.filter(x=>!$('smon').value||String(x.log_date).slice(0,7)===$('smon').value).forEach(x=>rows.push([String(x.log_date).slice(0,10),x.kind,x.qty,x.product,x.target,x.occasion,x.note,x.voided?'已作廢':'']));
   const b=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='試吃贈品紀錄_'+tpeDay()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
 
+/* 優惠碼 */
+let PRM=[];
+const tpeEndOfDay=d=>d?new Date(d+'T23:59:59+08:00').toISOString():'';
+const tpeStartOfDay=d=>d?new Date(d+'T00:00:00+08:00').toISOString():'';
+const dayOf=t=>t?new Date(new Date(t).getTime()+8*36e5).toISOString().slice(0,10):'';
+async function loadPromos(){try{PRM=await api('mf_admin_promos')||[];}catch(e){$('pempty').textContent='讀取失敗：'+errTxt(e);return;}renderPromos();}
+function pState(x){const n=Date.now();if(!x.active)return ['停用','b'];if(x.end_at&&n>new Date(x.end_at))return ['已過期','b'];if(x.start_at&&n<new Date(x.start_at))return ['未開始','a'];if(x.max_uses&&x.used>=x.max_uses)return ['已用完','b'];return ['進行中','a'];}
+function renderPromos(){
+  $('prows').innerHTML=PRM.map(x=>{const st=pState(x),gift=x.gift_mode==='custom'?'買 '+x.promo_buy+' 送 '+x.promo_free:x.gift_mode==='none'?'不贈送':'沿用原活動';
+    return '<tr><td><b>'+esc(x.code)+'</b></td><td>'+esc(x.name)+(x.note?'<div class="note">'+esc(x.note)+'</div>':'')+'</td><td class="n">'+(x.price==null?'不改價':'NT$ '+money(x.price))+'</td><td>'+gift+'</td><td>'+(x.start_at||x.end_at?(dayOf(x.start_at)||'即日')+' ～ '+(dayOf(x.end_at)||'不限'):'不限')+'</td><td class="n">'+x.used+' ／ '+(x.max_uses||'∞')+'</td><td><span class="tg2 '+st[1]+'">'+st[0]+'</span></td><td class="ac"><button class="btn o sm" data-pedit="'+x.id+'" type="button">編輯</button><button class="btn o sm" data-pdel="'+x.id+'" type="button">刪除</button></td></tr>';}).join('');
+  $('pempty').classList.toggle('hide',PRM.length>0);$('pempty').textContent='還沒有優惠碼，按右上角「＋ 新增優惠碼」。';
+}
+const pToggle=()=>{$('pd-cust').style.display=$('pd-gift').value==='custom'?'':'none';};
+$('pd-gift').onchange=pToggle;
+function pForm(x){$('pd-title').textContent=x?'編輯優惠碼':'新增優惠碼';$('pd-id').value=x?x.id:'';$('pd-code').value=x?x.code:'';$('pd-name').value=x?x.name:'';$('pd-price').value=x&&x.price!=null?x.price:'';$('pd-gift').value=x?x.gift_mode:'keep';$('pd-buy').value=x&&x.gift_mode==='custom'?x.promo_buy:'';$('pd-free').value=x&&x.gift_mode==='custom'?x.promo_free:'';$('pd-start').value=x?dayOf(x.start_at):'';$('pd-end').value=x?dayOf(x.end_at):'';$('pd-max').value=x&&x.max_uses?x.max_uses:'';$('pd-active').value=x&&!x.active?'0':'1';$('pd-note').value=x?x.note:'';$('pd-err').classList.add('hide');pToggle();$('pdlg').showModal();}
+$('pNew').onclick=()=>pForm(null);$('pd-cancel').onclick=()=>$('pdlg').close();
+$('prmform').addEventListener('submit',async e=>{e.preventDefault();const b=$('pd-save');b.disabled=true;
+  try{await api('mf_admin_save_promo',{p:{id:$('pd-id').value||null,code:$('pd-code').value,name:$('pd-name').value,price:$('pd-price').value,gift_mode:$('pd-gift').value,promo_buy:$('pd-buy').value,promo_free:$('pd-free').value,start_at:tpeStartOfDay($('pd-start').value),end_at:tpeEndOfDay($('pd-end').value),max_uses:$('pd-max').value,active:$('pd-active').value==='1',note:$('pd-note').value}});$('pdlg').close();await loadPromos();}
+  catch(er){msg($('pd-err'),'儲存失敗：'+errTxt(er));}b.disabled=false;});
+$('prows').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-pedit]');if(ed)return pForm(PRM.find(x=>x.id===ed.dataset.pedit));
+  const d=e.target.closest('[data-pdel]');if(d){const x=PRM.find(v=>v.id===d.dataset.pdel);if(!confirm('確定刪除優惠碼「'+x.code+'」？\n刪除後顧客就不能再使用（已下的訂單不受影響）。若只是暫停，請改用「編輯」→ 狀態：停用。'))return;d.disabled=true;try{await api('mf_admin_delete_promo',{pid:d.dataset.pdel});await loadPromos();}catch(er){alert('刪除失敗：'+errTxt(er));d.disabled=false;}}});
+
 /* 分頁 */
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['orders','products','consign','samples','settings'].forEach(t=>$('pane-'+t).classList.toggle('hide',t!==b.dataset.tab));});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['orders','products','consign','samples','promos','settings'].forEach(t=>$('pane-'+t).classList.toggle('hide',t!==b.dataset.tab));});
 
 /* 訂單 */
 const taipei=d=>new Date(d).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -539,13 +582,13 @@ const SORTS={new:(a,b)=>new Date(b.created_at)-new Date(a.created_at),old:(a,b)=
   st:(a,b)=>STS.indexOf(a.status)-STS.indexOf(b.status)||new Date(b.created_at)-new Date(a.created_at),
   name:(a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hant')||new Date(b.created_at)-new Date(a.created_at)};
 function visibleOrders(){const q=$('q').value.trim().toLowerCase();
-  return ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||[o.order_no,o.name,o.tel,o.last5||'',o.source||'',o.note||''].join(' ').toLowerCase().includes(q))).sort(SORTS[$('sortby').value]||SORTS.new);}
+  return ORD.filter(o=>matchFil(o)&&inRange(o)&&(!q||[o.order_no,o.name,o.tel,o.last5||'',o.promo_code||'',o.source||'',o.note||''].join(' ').toLowerCase().includes(q))).sort(SORTS[$('sortby').value]||SORTS.new);}
 function renderOrders(){
   const L=visibleOrders();
   renderRsum(L);updPick();$('olist').innerHTML=L.length?L.map(o=>{const si=STS.indexOf(o.status);
     const rows=o.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td class="n">NT$ '+money(i.price)+'</td><td class="n">'+i.qty+(i.free?' ＋贈 '+i.free:'')+'</td><td class="n">NT$ '+money(i.price*i.qty)+'</td></tr>').join('');
     return '<div class="ord'+(o.status==='新訂單'?' new':' sx'+si)+'" id="o'+o.id+'"><div class="ohead" data-open="'+o.id+'"><div><div class="no"><input type="checkbox" class="pk" data-pick="'+o.id+'" aria-label="勾選列印"'+(SEL.has(o.id)?' checked':'')+'> '+esc(o.order_no)+'</div><div class="tm">'+taipei(o.created_at)+'</div></div><div><b>'+esc(o.name)+'</b>'+jb(o)+rb(o)+sb(o)+refOf(o)+rwBadge(o)+'<div class="tm">'+esc(o.delivery)+'・'+esc(payOf(o))+'</div></div><span class="st s'+si+'">'+esc(o.status)+'</span><span class="tt">NT$ '+money(o.total)+'</span></div>'
-    +'<div class="obody"><dl><dt>電話</dt><dd>'+esc(o.tel)+'</dd><dt>取貨方式</dt><dd>'+esc(o.delivery)+(o.addr?'｜'+esc(o.addr):'')+'</dd><dt>付款方式</dt><dd>'+esc(payOf(o))+(o.pay==='轉帳匯款'?'　<b style="color:var(--red)">末5碼：'+(o.last5?esc(o.last5):'未填')+'</b>':'')+'</dd>'+(o.note?'<dt>顧客備註</dt><dd>'+esc(o.note)+'</dd>':'')+'</dl>'
+    +'<div class="obody"><dl><dt>電話</dt><dd>'+esc(o.tel)+'</dd><dt>取貨方式</dt><dd>'+esc(o.delivery)+(o.addr?'｜'+esc(o.addr):'')+'</dd><dt>付款方式</dt><dd>'+esc(payOf(o))+(o.pay==='轉帳匯款'?'　<b style="color:var(--red)">末5碼：'+(o.last5?esc(o.last5):'未填')+'</b>':'')+'</dd>'+(o.promo_code?'<dt>優惠碼</dt><dd><b>'+esc(o.promo_code)+'</b></dd>':'')+(o.note?'<dt>顧客備註</dt><dd>'+esc(o.note)+'</dd>':'')+'</dl>'
     +rwBody(o)+'<table class="it"><thead><tr><th>品項</th><th class="n">單價</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="3" class="n">罐數（購買＋贈品）</td><td class="n">'+jarsOf(o).b+' ＋ '+jarsOf(o).f+' ＝ <b>'+jarsOf(o).t+' 罐</b></td></tr><tr><td colspan="3" class="n">運費</td><td class="n">NT$ '+money(o.ship)+'</td></tr><tr><td colspan="3" class="n"><b>合計</b></td><td class="n"><b>NT$ '+money(o.total)+'</b></td></tr></tfoot></table>'
     +'<div class="oact"><div class="fld"><label class="l" for="st'+o.id+'">訂單狀態</label><select class="in" id="st'+o.id+'">'+STS.map(s=>'<option style="background:'+STBG[s]+';color:'+STFG[s]+'"'+(s===o.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div><div class="fld"><label class="l" for="an'+o.id+'">內部備註（只有後台看得到）</label><input class="in" id="an'+o.id+'" value="'+esc(o.admin_note||'')+'"></div><button class="btn g sm" type="button" data-prt="'+o.id+'">🖨️ 列印出貨單</button><button class="btn o sm" data-edito="'+o.id+'">✏️ 編輯訂單</button><button class="btn g sm" data-saveo="'+o.id+'">儲存</button><button class="btn o sm" data-delo="'+o.id+'" style="color:var(--red)">刪除</button></div></div></div>';}).join(''):'<div class="card note" style="text-align:center">沒有符合的訂單。</div>';
 }
@@ -622,9 +665,9 @@ function filteredOrders(){return visibleOrders();}
 const tpe=d=>new Date(d).toLocaleString('sv-SE',{timeZone:'Asia/Taipei'}).slice(0,16);
 function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='../assets/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 function exportCsv(L){
-  const H=['訂單編號','下單時間','狀態','姓名','電話','取貨方式','地址','付款方式','匯款末5碼','品項','數量','贈送','出貨總數','單價','商品小計','運費','合計','顧客備註','內部備註','第幾次下單','來源'];
+  const H=['訂單編號','下單時間','狀態','姓名','電話','取貨方式','地址','付款方式','匯款末5碼','品項','數量','贈送','出貨總數','單價','商品小計','運費','合計','顧客備註','內部備註','第幾次下單','來源','優惠碼'];
   const c=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=[];L.forEach(o=>o.items.forEach(i=>rows.push([o.order_no,tpe(o.created_at),o.status,o.name,"'"+o.tel,o.delivery,o.addr,o.pay,o.last5||'',i.name,i.qty,i.free||0,i.qty+(i.free||0),i.price,o.subtotal,o.ship,o.total,o.note,o.admin_note,o._n?'第'+o._n+'次':'',o.source||''])));
+  const rows=[];L.forEach(o=>o.items.forEach(i=>rows.push([o.order_no,tpe(o.created_at),o.status,o.name,"'"+o.tel,o.delivery,o.addr,o.pay,o.last5||'',i.name,i.qty,i.free||0,i.qty+(i.free||0),i.price,o.subtotal,o.ship,o.total,o.note,o.admin_note,o._n?'第'+o._n+'次':'',o.source||'',o.promo_code||''])));
   const blob=new Blob(['﻿'+[H].concat(rows).map(r=>r.map(c).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='米樂家果仁辣醬訂單_'+dayKey(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 $('csv').onclick=async()=>{
@@ -632,8 +675,8 @@ $('csv').onclick=async()=>{
   const b=$('csv');b.disabled=true;b.textContent='產生中…';
   try{await loadXlsx();}catch(e){b.disabled=false;b.textContent='匯出 Excel';exportCsv(L);return;}
   try{
-    const H=['訂單編號','下單時間','狀態','姓名','電話','取貨方式','地址','付款方式','匯款末5碼','品項','數量','贈送','出貨總數','單價','商品小計','運費','合計','顧客備註','內部備註','第幾次下單','來源'];
-    const rows=[];L.forEach(o=>o.items.forEach((i,k)=>rows.push([o.order_no,tpe(o.created_at),o.status,o.name,o.tel,o.delivery,o.addr,o.pay,o.last5||'',i.name,i.qty,i.free||0,i.qty+(i.free||0),i.price,k===0?o.subtotal:null,k===0?o.ship:null,k===0?o.total:null,o.note,o.admin_note,o._n?'第'+o._n+'次':'',o.source||''])));
+    const H=['訂單編號','下單時間','狀態','姓名','電話','取貨方式','地址','付款方式','匯款末5碼','品項','數量','贈送','出貨總數','單價','商品小計','運費','合計','顧客備註','內部備註','第幾次下單','來源','優惠碼'];
+    const rows=[];L.forEach(o=>o.items.forEach((i,k)=>rows.push([o.order_no,tpe(o.created_at),o.status,o.name,o.tel,o.delivery,o.addr,o.pay,o.last5||'',i.name,i.qty,i.free||0,i.qty+(i.free||0),i.price,k===0?o.subtotal:null,k===0?o.ship:null,k===0?o.total:null,o.note,o.admin_note,o._n?'第'+o._n+'次':'',o.source||'',o.promo_code||''])));
     const ws=XLSX.utils.aoa_to_sheet([H].concat(rows));
     const n=rows.length,R=n+1; /* 合計列：用公式，排除「已取消」靠篩選自行處理 */
     const col=i=>XLSX.utils.encode_col(i);

@@ -387,6 +387,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .sum div{display:flex;justify-content:space-between}
 .sum .tot{font-size:22px;font-weight:700;border-top:2px solid var(--line);padding-top:8px;margin-top:4px}
 .sum .tot b{color:var(--red);font-family:var(--serif);font-size:28px}
+.pcode{margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:#fff}.pcode .pcr{display:flex;gap:8px}.pcode .in{flex:1;min-width:0;text-transform:uppercase}.pcode button.btn{white-space:nowrap;min-height:46px;padding:0 18px;font-size:16px}.pcode .pcm{margin-top:6px;font-size:14px;line-height:1.5}.pcode .pcm.ok{color:var(--green-d);font-weight:700}.pcode .pcm.bad{color:var(--red)}.pcode .pcx{background:none;border:0;color:var(--ink2);text-decoration:underline;cursor:pointer;font-size:13px;padding:0 0 0 6px}.prod .pr s{font-size:.6em;color:var(--ink2);font-weight:400;margin-right:6px}
 .sum .hint{font-size:14px;color:var(--green-d);font-weight:500}
 form.f{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--line);padding-top:16px}
 .fld{display:flex;flex-direction:column;gap:5px}
@@ -608,6 +609,7 @@ footer .bg img{margin:0;height:56px}
       <h3 class="serif">購物車</h3>
       <div id="cartList"></div>
       <div class="sum" id="sum"></div>
+      <div class="pcode" id="pcode" hidden><div class="pcr"><input class="in" id="f-promo" maxlength="30" placeholder="有優惠碼？在這裡輸入" autocomplete="off" autocapitalize="characters" aria-label="優惠碼"><button class="btn btn-line" type="button" id="pcApply">套用</button></div><div class="pcm" id="pcMsg" aria-live="polite"></div></div>
       <div class="msg err" id="err" hidden></div>
       <form class="f" id="form" hidden novalidate>
         <div class="fld"><label for="f-name">收件人姓名</label><input class="in" id="f-name" autocomplete="name" required maxlength="40"></div>
@@ -702,6 +704,11 @@ const withRef=(n,r)=>{const t=[];if(REF)t.push('【推薦單號 '+REF+'】');if(
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n).toLocaleString('en-US');
 const save=()=>{try{localStorage.setItem('mf_cart',JSON.stringify(cart));}catch(e){}};
+let PROMO=null,ORIG=[];
+const effP=p=>{if(!PROMO)return p;const q=Object.assign({},p);
+  if(PROMO.price!=null&&Number(PROMO.price)!==Number(p.price)){q._orig=p.price;q.price=Number(PROMO.price);}
+  if(PROMO.gift_mode==='none'){q.promo_buy=0;q.promo_free=0;}else if(PROMO.gift_mode==='custom'){q.promo_buy=PROMO.promo_buy;q.promo_free=PROMO.promo_free;}
+  return q;};
 const prod=id=>PRODUCTS.find(p=>p.id===id);
 const imgsOf=p=>String(p.imgs||'').split('|').map(s=>s.trim()).filter(Boolean);
 const freeOf=(p,q)=>(p.promo_buy>0&&p.promo_free>0)?Math.floor(q/p.promo_buy)*p.promo_free:0;
@@ -713,6 +720,7 @@ async function load(){
     if(!PRODUCTS.length)throw new Error('empty');
   }catch(e){PRODUCTS=FALLBACK;OFFLINE=true;}
   SET.ship_fee=Number(SET.ship_fee)||0;SET.free_over=Number(SET.free_over)||0;
+  ORIG=PRODUCTS.map(p=>Object.assign({},p));
   Object.keys(cart).forEach(id=>{if(!prod(id)||prod(id).sold_out)delete cart[id];});
   const p0=PRODUCTS[0];if(p0)$('heroPrice').innerHTML='NT$ '+money(p0.price)+'<small>／'+esc(p0.unit)+'</small>';
   renderPromo(p0);
@@ -723,6 +731,8 @@ async function load(){
   if(SET.notice){$('notice').textContent=SET.notice;$('notice').hidden=false;}
   $('f-store').innerHTML=(SET.stores||[]).map(s=>'<option>'+esc(s)+'</option>').join('');
   renderReviews();renderProds();renderCart();renderFaq();renderBank();
+  let pc='';try{pc=(new URLSearchParams(location.search).get('code')||sessionStorage.getItem('mf_promo')||'').trim();}catch(e){}
+  if(pc&&!OFFLINE){$('f-promo').value=pc.toUpperCase();applyCode(true);}
 }
 function renderPromo(p){
   const on=p&&p.promo_buy>0&&p.promo_free>0&&!p.sold_out;
@@ -746,7 +756,7 @@ function renderProds(){
     const promo=(p.promo_buy>0&&p.promo_free>0)?'<div class="promo">活動：買 '+p.promo_buy+' '+esc(p.unit)+'送 '+p.promo_free+' '+esc(p.unit)+'</div>':'';
     const act=p.sold_out?'<span class="soldout">目前售完</span>':'<button type="button" class="btn btn-red" data-add="'+id+'">加入購物車</button>';
     return '<article class="prod"><div class="pic"><div class="big">'+(im[0]?'<img id="big-'+id+'" src="'+esc(im[0])+'" alt="'+esc(p.name)+'">':'')+'</div>'+thumbs+'</div>'
-     +'<div><h3>'+esc(p.name)+'</h3><div class="psub">'+esc(p.subtitle||'')+'</div><div class="pr">NT$ '+money(p.price)+'<small>／'+esc(p.unit)+'</small></div>'+promo+'<p class="pdesc" style="margin-top:12px">'+esc(p.descr||'')+'</p><div class="buyrow">'+act+'</div></div></article>';}).join('');
+     +'<div><h3>'+esc(p.name)+'</h3><div class="psub">'+esc(p.subtitle||'')+'</div><div class="pr">'+(p._orig?'<s>NT$ '+money(p._orig)+'</s>':'')+'NT$ '+money(p.price)+'<small>／'+esc(p.unit)+'</small></div>'+promo+'<p class="pdesc" style="margin-top:12px">'+esc(p.descr||'')+'</p><div class="buyrow">'+act+'</div></div></article>';}).join('');
 }
 function shipInfo(sub,deliv){
   if(deliv!=='宅配')return {ship:0,hint:''};
@@ -761,10 +771,25 @@ function renderCart(){
     :'<div class="empty">還沒有商品，先挑一罐吧。</div>';
   const d=deliv(),s=shipInfo(sub,d);
   $('sum').innerHTML=ids.length?'<div><span>商品小計</span><span>NT$ '+money(sub)+'</span></div><div><span>運費</span><span>'+(d!=='宅配'?'自取免運':s.ship?'NT$ '+money(s.ship):'免運')+'</span></div>'+(s.hint&&s.ship?'<div class="hint">'+esc(s.hint)+'</div>':'')+'<div class="tot"><span>合計</span><b>NT$ '+money(sub+s.ship)+'</b></div>':'';
+  if(ids.length&&PROMO)$('sum').insertAdjacentHTML('afterbegin','<div class="hint">🏷️ 優惠碼 '+esc(PROMO.code)+(PROMO.name?'：'+esc(PROMO.name):'')+'</div>');
+  $('pcode').hidden=!ids.length||OFFLINE;
   $('form').hidden=!ids.length||OFFLINE;
   $('navN').textContent=cnt;$('fabN').textContent=cnt;$('fab').classList.toggle('show',cnt>0);
   if(OFFLINE&&ids.length){showErr('目前無法連線到訂購系統，請稍後重新整理頁面再試。');}
 }
+function setPcm(t,k,withX){const m=$('pcMsg');m.className='pcm'+(k?' '+k:'');m.textContent=t||'';if(withX){const b=document.createElement('button');b.type='button';b.className='pcx';b.textContent='取消優惠碼';b.onclick=clearPromo;m.appendChild(b);}}
+function describePromo(pm){const a=[];if(pm.price!=null)a.push('每罐 NT$ '+money(pm.price));if(pm.gift_mode==='custom')a.push('買 '+pm.promo_buy+' 送 '+pm.promo_free);else if(pm.gift_mode==='none')a.push('不適用買送活動');return a.join('，');}
+function refreshAll(){PRODUCTS=ORIG.map(effP);renderProds();renderCart();}
+async function applyCode(silent){
+  const c=$('f-promo').value.trim();if(!c){setPcm('請先輸入優惠碼','bad');return;}
+  const b=$('pcApply');b.disabled=true;
+  try{const r=await mfRpc('mf_check_promo',{c:c});PROMO=r;try{sessionStorage.setItem('mf_promo',r.code);}catch(e){}
+    refreshAll();setPcm('✓ 已套用「'+(r.name||r.code)+'」'+(describePromo(r)?'：'+describePromo(r):''),'ok',true);
+    if(!silent)toast('優惠碼已套用');
+  }catch(e){PROMO=null;try{sessionStorage.removeItem('mf_promo');}catch(x){}refreshAll();setPcm(/[一-鿿]/.test(e.message)?e.message:'優惠碼檢查失敗，請稍後再試','bad');}
+  b.disabled=false;
+}
+function clearPromo(){PROMO=null;try{sessionStorage.removeItem('mf_promo');}catch(e){}$('f-promo').value='';setPcm('');refreshAll();}
 function showErr(t){const e=$('err');e.textContent=t;e.hidden=!t;}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800);}
 function renderPay(){
@@ -820,6 +845,7 @@ document.addEventListener('click',e=>{
 });
 $('fab').onclick=()=>$('cart').scrollIntoView({behavior:'smooth',block:'start'});
 $('segDeliv').addEventListener('change',()=>{const h=deliv()==='宅配';$('addrBox').hidden=!h;$('storeBox').hidden=h;renderPay();renderCart();});
+$('pcApply').onclick=()=>applyCode(false);$('f-promo').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyCode(false);}});
 $('again').onclick=()=>{$('done').hidden=true;renderCart();};
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();showErr('');
@@ -835,10 +861,10 @@ $('form').addEventListener('submit',async e=>{
   const btn=$('subBtn');btn.disabled=true;btn.textContent='送出中…';
   try{
     const payV=document.querySelector('input[name=pay]:checked').value,delivV=d==='宅配'?'宅配':$('f-store').value;
-    const r=await mfRpc('mf_place_order',{p:{name:g('f-name'),tel:g('f-tel'),delivery:delivV,pay:payV,addr:g('f-addr'),note:withRef(g('f-note'),refV),last5:payV==='轉帳匯款'?last5:'',items:items}});
-    const snap={order_no:r.order_no,created_at:new Date().toISOString(),items:items.map(x=>{const p=prod(x.id);return {name:p.name,price:p.price,unit:p.unit,qty:x.qty,free:freeOf(p,x.qty)};}),subtotal:r.subtotal,ship:r.ship,total:r.total,delivery:delivV,pay:payV,addr:d==='宅配'?g('f-addr'):'',name:g('f-name'),tel:g('f-tel'),note:g('f-note'),last5:payV==='轉帳匯款'?last5:''};
+    const r=await mfRpc('mf_place_order',{p:{name:g('f-name'),tel:g('f-tel'),delivery:delivV,pay:payV,addr:g('f-addr'),note:withRef(g('f-note'),refV),last5:payV==='轉帳匯款'?last5:'',promo:PROMO?PROMO.code:'',items:items}});
+    const snap={order_no:r.order_no,created_at:new Date().toISOString(),items:items.map(x=>{const p=prod(x.id);return {name:p.name,price:p.price,unit:p.unit,qty:x.qty,free:freeOf(p,x.qty)};}),subtotal:r.subtotal,ship:r.ship,total:r.total,delivery:delivV,pay:payV,addr:d==='宅配'?g('f-addr'):'',name:g('f-name'),tel:g('f-tel'),note:g('f-note'),last5:payV==='轉帳匯款'?last5:'',promo:PROMO?PROMO.code:''};
     LAST=orderText(snap,true);$('doneDet').textContent=LAST;
-    cart={};save();
+    cart={};save();clearPromo();
     SHARE_REF=r.order_no;try{localStorage.setItem('mf_lastno',r.order_no);}catch(e){}
     $('doneNo').textContent=r.order_no;
     $('doneAmt').textContent='應付金額 NT$ '+money(r.total)+(r.ship?'（含運費 NT$ '+money(r.ship)+'）':'');
@@ -857,6 +883,7 @@ function orderText(o,full){
   if(o.status)L.push('訂單狀態：'+o.status);
   L.push('');
   o.items.forEach(i=>L.push('・'+i.name+'　NT$ '+money(i.price)+' × '+i.qty+' '+(i.unit||'')+(i.free?'（＋贈 '+i.free+' '+(i.unit||'')+'）':'')));
+  if(o.promo)L.push('優惠碼：'+o.promo);
   L.push('商品小計：NT$ '+money(o.subtotal),'運費：'+(o.ship?'NT$ '+money(o.ship):'免運'),'合計：NT$ '+money(o.total),'');
   L.push('取貨方式：'+(o.delivery==='宅配'?'宅配到府':'門市自取（'+o.delivery+'）'));
   if(full&&o.addr)L.push('收件地址：'+o.addr);
