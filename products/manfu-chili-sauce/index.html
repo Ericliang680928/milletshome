@@ -632,6 +632,7 @@ footer .bg img{margin:0;height:56px}
         <div id="doneAmt" style="margin:6px 0"></div>
         <div class="odet" id="doneDet"></div>
         <div id="donePay" class="fine" style="color:inherit"></div>
+        <div id="doneL5" hidden style="margin:8px 0"><a class="btn btn-red sm" href="../../order/">匯款後再來補填帳號末 5 碼 ›</a><div class="fine" style="margin-top:4px">還沒匯款或沒帶到帳號也沒關係，匯完款隨時可到「查詢訂單」用電話補填。</div></div>
         <div class="copyrow"><button class="btn btn-red sm" type="button" id="copyBtn">複製訂單內容</button><button class="btn btn-line sm" type="button" id="again">再逛一次</button><span class="copyok" id="copyOk" hidden>已複製 ✓</span></div>
         <div class="sharebox" id="shareBox"><b>🌶️ 喜歡的話，分享給朋友</b><p>一鍵把官網傳給朋友，讓他也嚐嚐滿滿的堅果香。</p>
           <p style="font-size:13px;margin-top:-4px">🎁 <b>朋友</b>購買享買 5 送 1；<b>您</b>也有回饋：朋友<b>第一次使用</b>您的分享連結（或填您的手機後 4 碼）下單並完成付款後，每罐 NT$ 10 回饋給您，<b>可於您下次購買時折抵使用</b>，我們會主動聯絡您。</p>
@@ -869,6 +870,8 @@ $('form').addEventListener('submit',async e=>{
     $('doneNo').textContent=r.order_no;
     $('doneAmt').textContent='應付金額 NT$ '+money(r.total)+(r.ship?'（含運費 NT$ '+money(r.ship)+'）':'');
     const pay=document.querySelector('input[name=pay]:checked').value;
+    try{localStorage.setItem('mf_lasttel',g('f-tel'));}catch(e){}
+    $('doneL5').hidden=!(pay==='轉帳匯款'&&!last5);
     $('donePay').textContent=(pay==='轉帳匯款'?(SET.bank?'請匯款至：'+SET.bank+(last5?'，已收到您的帳號末 5 碼，核對後出貨。':'，並告知帳號末 5 碼，核對後出貨。'):'請留意米樂家與您聯繫的匯款資訊。'):pay==='貨到付款'?'收到商品時再付款即可。':'取貨時於門市付款。')+'我們會以您留的電話與您聯繫。'+(SET.contact?'有任何問題也可以聯絡：'+SET.contact:'');
     $('form').reset();$('form').hidden=true;$('sum').innerHTML='';$('cartList').innerHTML='';$('done').hidden=false;renderCart();$('form').hidden=true;
     $('done').scrollIntoView({behavior:'smooth',block:'nearest'});

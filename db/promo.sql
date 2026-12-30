@@ -131,3 +131,19 @@ create or replace function public.mf_admin_delete_promo(code text, pid uuid) ret
 language plpgsql security definer set search_path=public, extensions as $$
 begin perform mf_chk(code); delete from mf_promos where id=pid; end $$;
 grant execute on function public.mf_admin_promos(text), public.mf_admin_save_promo(text,jsonb), public.mf_admin_delete_promo(text,uuid) to anon, authenticated;
+
+-- 顧客事後補填／更正匯款帳號末5碼（需訂單編號＋下單電話相符）
+create or replace function public.mf_set_last5(no_in text, tel_in text, last5_in text)
+returns jsonb language plpgsql security definer set search_path to 'public','extensions' as $$
+declare t text; l text; o mf_orders;
+begin
+  t:=regexp_replace(coalesce(tel_in,''),'[^0-9]','','g'); l:=regexp_replace(coalesce(last5_in,''),'[^0-9]','','g');
+  if length(l)<>5 then raise exception '匯款帳號末 5 碼需為 5 位數字'; end if;
+  select * into o from mf_orders where upper(order_no)=upper(btrim(coalesce(no_in,''))) and regexp_replace(tel,'[^0-9]','','g')=t;
+  if not found then raise exception '找不到這筆訂單，請確認訂單編號與下單電話'; end if;
+  if o.pay<>'轉帳匯款' then raise exception '這筆訂單不是轉帳匯款，不需要填寫'; end if;
+  if o.status='已取消' then raise exception '這筆訂單已取消'; end if;
+  update mf_orders set last5=l where id=o.id;
+  return jsonb_build_object('order_no',o.order_no,'last5',l);
+end $$;
+grant execute on function public.mf_set_last5(text,text,text) to anon, authenticated;
