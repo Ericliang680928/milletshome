@@ -388,6 +388,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .sum .tot{font-size:22px;font-weight:700;border-top:2px solid var(--line);padding-top:8px;margin-top:4px}
 .sum .tot b{color:var(--red);font-family:var(--serif);font-size:28px}
 .pcode{margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:#fff}.pcode .pcr{display:flex;gap:8px}.pcode .in{flex:1;min-width:0;text-transform:uppercase}.pcode button.btn{white-space:nowrap;min-height:46px;padding:0 18px;font-size:16px}.pcode .pcm{margin-top:6px;font-size:14px;line-height:1.5}.pcode .pcm.ok{color:var(--green-d);font-weight:700}.pcode .pcm.bad{color:var(--red)}.pcode .pcx{background:none;border:0;color:var(--ink2);text-decoration:underline;cursor:pointer;font-size:13px;padding:0 0 0 6px}.prod .pr s{font-size:.6em;color:var(--ink2);font-weight:400;margin-right:6px}
+.price-hero s{font-size:.6em;color:var(--ink2);font-weight:400;margin-right:6px}
+.oldtag{margin-top:14px;display:inline-block;background:var(--green-l);border:2px solid var(--green);border-radius:14px;padding:9px 16px;color:var(--green-d);font-weight:700;font-size:16px}
+.oldlbl{display:inline-block;margin-top:6px;background:var(--green-l);color:var(--green-d);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
+.oldmsg{font-size:14px;line-height:1.5;color:var(--green-d);font-weight:700}.oldmsg.warn{color:#8a5a00;font-weight:500}
 .sum .hint{font-size:14px;color:var(--green-d);font-weight:500}
 form.f{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--line);padding-top:16px}
 .fld{display:flex;flex-direction:column;gap:5px}
@@ -537,6 +541,7 @@ footer .bg img{margin:0;height:56px}
       <button class="btn btn-line" type="button" id="heroShare">分享給朋友</button><span class="copyok" id="heroShareOk" hidden></span>
       <span class="price-hero" id="heroPrice">NT$ 400<small>／罐</small></span>
     </div>
+    <div class="oldtag" id="oldTag" hidden></div>
     <div class="promoline" id="heroPromo" hidden></div>
     <div class="sharebene" id="shareBene"><b>🤝 分享給朋友，大家都有好處</b>
       <ul><li><b>朋友</b>：購買享<b>買 5 送 1</b></li><li><b>您</b>：新朋友第一次購買，<b>每罐回饋 NT$ 10</b>，下次購物直接折抵</li></ul>
@@ -622,7 +627,7 @@ footer .bg img{margin:0;height:56px}
       <div class="msg err" id="err" hidden></div>
       <form class="f" id="form" hidden novalidate>
         <div class="fld"><label for="f-name">收件人姓名</label><input class="in" id="f-name" autocomplete="name" required maxlength="40"></div>
-        <div class="fld"><label for="f-tel">聯絡電話</label><input class="in" id="f-tel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09xx-xxx-xxx" maxlength="20"></div>
+        <div class="fld"><label for="f-tel">聯絡電話</label><input class="in" id="f-tel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09xx-xxx-xxx" maxlength="20"><div class="oldmsg" id="oldMsg" hidden aria-live="polite"></div></div>
         <div class="fld"><span class="lb">取貨方式</span>
           <div class="seg" id="segDeliv"><label><input type="radio" name="deliv" value="宅配" checked><span>宅配到府</span></label><label><input type="radio" name="deliv" value="門市自取"><span>門市自取</span></label></div></div>
         <div class="fld" id="addrBox"><label for="f-addr">收件地址</label><input class="in" id="f-addr" autocomplete="street-address" maxlength="200" placeholder="縣市、鄉鎮、路街、門牌"></div>
@@ -634,7 +639,7 @@ footer .bg img{margin:0;height:56px}
         <div class="fld"><label for="f-ref">推薦人手機後 4 碼（選填）</label><input class="in" id="f-ref" inputmode="numeric" maxlength="4" placeholder="朋友推薦您？填他的手機後 4 碼，例如 5678" autocomplete="off"></div>
         <div class="fld"><label for="f-note">備註（選填）</label><textarea class="in" id="f-note" maxlength="300" placeholder="例：希望到貨時段、送禮留言"></textarea></div>
         <button class="btn btn-red" type="submit" id="subBtn">送出訂單</button>
-        <div class="fine">訂購資料僅供本次出貨與聯繫使用。</div>
+        <div class="fine">訂購資料用於出貨、聯繫、訂單查詢與回購優惠確認。</div>
       </form>
       <div class="done" id="done" hidden>
         <div style="font-weight:700;font-size:20px;margin-bottom:6px">訂單已送出，謝謝您！</div>
@@ -715,10 +720,12 @@ const withRef=(n,r)=>{const t=[];if(REF)t.push('【推薦單號 '+REF+'】');if(
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n).toLocaleString('en-US');
 const save=()=>{try{localStorage.setItem('mf_cart',JSON.stringify(cart));}catch(e){}};
-let PROMO=null,ORIG=[];
-const effP=p=>{if(!PROMO)return p;const q=Object.assign({},p);
-  if(PROMO.price!=null&&Number(PROMO.price)!==Number(p.price)){q._orig=p.price;q.price=Number(PROMO.price);}
-  if(PROMO.gift_mode==='none'){q.promo_buy=0;q.promo_free=0;}else if(PROMO.gift_mode==='custom'){q.promo_buy=PROMO.promo_buy;q.promo_free=PROMO.promo_free;}
+/* 生效中的優惠：有輸入優惠碼（PROMO）就用優惠碼；沒有才看老朋友回購價（OLD）。金額一律由資料庫決定，這裡只負責顯示。 */
+let PROMO=null,ORIG=[],OLD=null;
+const effP=p=>{const a=PROMO||OLD;if(!a)return p;const q=Object.assign({},p);
+  if(a.price!=null&&(PROMO?Number(a.price)!==Number(p.price):Number(a.price)<Number(p.price))){q._orig=p.price;q.price=Number(a.price);}
+  if(a.gift_mode==='none'){q.promo_buy=0;q.promo_free=0;}else if(a.gift_mode==='custom'){q.promo_buy=a.promo_buy;q.promo_free=a.promo_free;}
+  if(!PROMO&&(q._orig||a.gift_mode!=='keep'))q._old=a.name||'老朋友回購價';
   return q;};
 const prod=id=>PRODUCTS.find(p=>p.id===id);
 const imgsOf=p=>String(p.imgs||'').split('|').map(s=>s.trim()).filter(Boolean);
@@ -733,8 +740,7 @@ async function load(){
   SET.ship_fee=Number(SET.ship_fee)||0;SET.free_over=Number(SET.free_over)||0;
   ORIG=PRODUCTS.map(p=>Object.assign({},p));
   Object.keys(cart).forEach(id=>{if(!prod(id)||prod(id).sold_out)delete cart[id];});
-  const p0=PRODUCTS[0];if(p0)$('heroPrice').innerHTML='NT$ '+money(p0.price)+'<small>／'+esc(p0.unit)+'</small>';
-  renderPromo(p0);
+  renderHero();
   if(REF){const w=$('f-ref').closest('.fld');
     const base='🎁 您是透過朋友的分享連結來的，已自動帶入推薦資料，不用再填。';
     w.innerHTML='<label>推薦人</label><div class="fine" id="refInfoBox" style="margin:0">'+base+'</div>';
@@ -744,7 +750,13 @@ async function load(){
   renderReviews();renderProds();renderCart();renderFaq();renderBank();
   let pc='';try{pc=(new URLSearchParams(location.search).get('code')||sessionStorage.getItem('mf_promo')||'').trim();}catch(e){}
   if(pc&&!OFFLINE){$('f-promo').value=pc.toUpperCase();applyCode(true);}
+  initOld();
 }
+function renderHero(){const p0=PRODUCTS[0];if(!p0)return;
+  $('heroPrice').innerHTML=(p0._orig?'<s>NT$ '+money(p0._orig)+'</s>':'')+'NT$ '+money(p0.price)+'<small>／'+esc(p0.unit)+'</small>';
+  const t=$('oldTag');t.hidden=!p0._old;if(p0._old)t.textContent='🤝 歡迎回來！'+p0._old+'已為您保留';
+  renderPromo(p0);
+  if(p0._old){const bar=$('promoBar');bar.hidden=false;bar.firstElementChild.innerHTML='🤝 歡迎回來！'+esc(p0._old)+' <b>NT$ '+money(p0.price)+'</b> <u>立即訂購 →</u>';}}
 function renderPromo(p){
   const on=p&&p.promo_buy>0&&p.promo_free>0&&!p.sold_out;
   ['promoBar','heroBurst','heroPromo','dealBox','groupBox'].forEach(i=>{$(i).hidden=!on;});
@@ -767,7 +779,7 @@ function renderProds(){
     const promo=(p.promo_buy>0&&p.promo_free>0)?'<div class="promo">活動：買 '+p.promo_buy+' '+esc(p.unit)+'送 '+p.promo_free+' '+esc(p.unit)+'</div>':'';
     const act=p.sold_out?'<span class="soldout">目前售完</span>':'<button type="button" class="btn btn-red" data-add="'+id+'">加入購物車</button>';
     return '<article class="prod"><div class="pic"><div class="big">'+(im[0]?'<img id="big-'+id+'" src="'+esc(im[0])+'" alt="'+esc(p.name)+'">':'')+'</div>'+thumbs+'</div>'
-     +'<div><h3>'+esc(p.name)+'</h3><div class="psub">'+esc(p.subtitle||'')+'</div><div class="pr">'+(p._orig?'<s>NT$ '+money(p._orig)+'</s>':'')+'NT$ '+money(p.price)+'<small>／'+esc(p.unit)+'</small></div>'+promo+'<p class="pdesc" style="margin-top:12px">'+esc(p.descr||'')+'</p><div class="buyrow">'+act+'</div></div></article>';}).join('');
+     +'<div><h3>'+esc(p.name)+'</h3><div class="psub">'+esc(p.subtitle||'')+'</div><div class="pr">'+(p._orig?'<s>NT$ '+money(p._orig)+'</s>':'')+'NT$ '+money(p.price)+'<small>／'+esc(p.unit)+'</small></div>'+(p._old?'<div class="oldlbl">🤝 '+esc(p._old)+'</div>':'')+promo+'<p class="pdesc" style="margin-top:12px">'+esc(p.descr||'')+'</p><div class="buyrow">'+act+'</div></div></article>';}).join('');
 }
 function shipInfo(sub,deliv){
   if(deliv!=='宅配')return {ship:0,hint:''};
@@ -783,6 +795,7 @@ function renderCart(){
   const d=deliv(),s=shipInfo(sub,d);
   $('sum').innerHTML=ids.length?'<div><span>商品小計</span><span>NT$ '+money(sub)+'</span></div><div><span>運費</span><span>'+(d!=='宅配'?'自取免運':s.ship?'NT$ '+money(s.ship):'免運')+'</span></div>'+(s.hint&&s.ship?'<div class="hint">'+esc(s.hint)+'</div>':'')+'<div class="tot"><span>合計</span><b>NT$ '+money(sub+s.ship)+'</b></div>':'';
   if(ids.length&&PROMO)$('sum').insertAdjacentHTML('afterbegin','<div class="hint">🏷️ 優惠碼 '+esc(PROMO.code)+(PROMO.name?'：'+esc(PROMO.name):'')+'</div>');
+  if(ids.length&&!PROMO&&ids.some(id=>prod(id)._old))$('sum').insertAdjacentHTML('afterbegin','<div class="hint">🤝 '+esc(prod(ids.find(id=>prod(id)._old))._old)+'（歡迎回來）</div>');
   $('pcode').hidden=!ids.length||OFFLINE;
   $('form').hidden=!ids.length||OFFLINE;
   $('navN').textContent=cnt;$('fabN').textContent=cnt;$('fab').classList.toggle('show',cnt>0);
@@ -790,7 +803,35 @@ function renderCart(){
 }
 function setPcm(t,k,withX){const m=$('pcMsg');m.className='pcm'+(k?' '+k:'');m.textContent=t||'';if(withX){const b=document.createElement('button');b.type='button';b.className='pcx';b.textContent='取消優惠碼';b.onclick=clearPromo;m.appendChild(b);}}
 function describePromo(pm){const a=[];if(pm.price!=null)a.push('每罐 NT$ '+money(pm.price));if(pm.gift_mode==='custom')a.push('買 '+pm.promo_buy+' 送 '+pm.promo_free);else if(pm.gift_mode==='none')a.push('不適用買送活動');return a.join('，');}
-function refreshAll(){PRODUCTS=ORIG.map(effP);renderProds();renderCart();}
+function refreshAll(){PRODUCTS=ORIG.map(effP);renderHero();renderProds();renderCart();oldMsg(false);}
+/* 老朋友回購價：改價前買過的客人，用「表單上的電話」或「這台裝置留下的訂單編號」自動認出。
+   顯示與下單用同一組條件（電話＋old_no），所以畫面金額與實際金額一致。 */
+const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const oldNo=()=>lsGet('mf_oldno')||lsGet('mf_lastno');
+let OLD_SEQ=0,OLD_T=0;
+async function checkOld(telForce){
+  if(OFFLINE)return false;
+  const raw=(telForce!=null?telForce:$('f-tel').value).trim(),tel=raw.replace(/\D/g,'').length>=8?raw:'',no=oldNo();
+  const seq=++OLD_SEQ,had=!!OLD;let r=null;
+  if(tel||no){try{r=await mfRpc('mf_check_old',{tel_in:tel,no_in:no});}catch(e){return false;}}
+  if(seq!==OLD_SEQ)return false;
+  OLD=r||null;
+  if(OLD){if(OLD.by==='no')lsSet('mf_oldno',no);else lsSet('mf_oldtel',raw);}
+  const changed=had!==!!OLD;if(changed)refreshAll();
+  oldMsg(had&&!OLD);
+  return changed;
+}
+function oldMsg(lost){const m=$('oldMsg'),sh=OLD&&!PROMO&&PRODUCTS.some(p=>p._old);
+  if(sh){m.textContent='🤝 歡迎回來！已為您套用'+(OLD.name||'老朋友回購價');m.className='oldmsg';m.hidden=false;}
+  else if(lost){m.textContent='這支電話沒有先前的訂購紀錄，已改回一般售價。買過的老朋友請填上次下單的電話。';m.className='oldmsg warn';m.hidden=false;}
+  else m.hidden=true;}
+async function initOld(){
+  if(OFFLINE)return;
+  const st=lsGet('mf_oldtel')||lsGet('mf_lasttel'),cur=$('f-tel').value.trim();
+  await checkOld(cur||st);
+  if(OLD&&OLD.by==='tel'&&!cur&&st)$('f-tel').value=st;
+}
 async function applyCode(silent){
   const c=$('f-promo').value.trim();if(!c){setPcm('請先輸入優惠碼','bad');return;}
   const b=$('pcApply');b.disabled=true;
@@ -856,6 +897,8 @@ document.addEventListener('click',e=>{
 });
 $('fab').onclick=()=>$('cart').scrollIntoView({behavior:'smooth',block:'start'});
 $('segDeliv').addEventListener('change',()=>{const h=deliv()==='宅配';$('addrBox').hidden=!h;$('storeBox').hidden=h;renderPay();renderCart();});
+$('f-tel').addEventListener('input',()=>{clearTimeout(OLD_T);if($('f-tel').value.replace(/\D/g,'').length>=9)OLD_T=setTimeout(()=>checkOld(),600);});
+$('f-tel').addEventListener('change',()=>{clearTimeout(OLD_T);checkOld();});
 $('pcApply').onclick=()=>applyCode(false);$('f-promo').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyCode(false);}});
 $('again').onclick=()=>{$('done').hidden=true;renderCart();};
 $('form').addEventListener('submit',async e=>{
@@ -868,12 +911,14 @@ $('form').addEventListener('submit',async e=>{
   if(refV&&refV.length!==4)return showErr('推薦人手機後 4 碼請填 4 個數字，或留空'),refEl.focus();
   if(refV&&refV===g('f-tel').replace(/\D/g,'').slice(-4))return showErr('推薦人不能是自己，請留空或填朋友的手機後 4 碼'),refEl.focus();
   const last5=g('f-last5').replace(/\D/g,'');if(document.querySelector('input[name=pay]:checked').value==='轉帳匯款'&&last5&&last5.length!==5)return showErr('匯款帳號末 5 碼請填 5 個數字'),$('f-last5').focus();
+  clearTimeout(OLD_T);
+  if(!PROMO&&await checkOld()){showErr('已依您填寫的電話更新價格，請確認金額後，再按一次「送出訂單」。');$('sum').scrollIntoView({behavior:'smooth',block:'center'});return;}
   const items=Object.keys(cart).filter(prod).map(id=>({id:id,qty:cart[id]}));
   const btn=$('subBtn');btn.disabled=true;btn.textContent='送出中…';
   try{
     const payV=document.querySelector('input[name=pay]:checked').value,delivV=d==='宅配'?'宅配':$('f-store').value;
-    const r=await mfRpc('mf_place_order',{p:{name:g('f-name'),tel:g('f-tel'),delivery:delivV,pay:payV,addr:g('f-addr'),note:withRef(g('f-note'),refV),last5:payV==='轉帳匯款'?last5:'',promo:PROMO?PROMO.code:'',items:items}});
-    const snap={order_no:r.order_no,created_at:new Date().toISOString(),items:items.map(x=>{const p=prod(x.id);return {name:p.name,price:p.price,unit:p.unit,qty:x.qty,free:freeOf(p,x.qty)};}),subtotal:r.subtotal,ship:r.ship,total:r.total,delivery:delivV,pay:payV,addr:d==='宅配'?g('f-addr'):'',name:g('f-name'),tel:g('f-tel'),note:g('f-note'),last5:payV==='轉帳匯款'?last5:'',promo:PROMO?PROMO.code:''};
+    const r=await mfRpc('mf_place_order',{p:{name:g('f-name'),tel:g('f-tel'),delivery:delivV,pay:payV,addr:g('f-addr'),note:withRef(g('f-note'),refV),last5:payV==='轉帳匯款'?last5:'',promo:PROMO?PROMO.code:'',old_no:oldNo(),items:items}});
+    const snap={order_no:r.order_no,created_at:new Date().toISOString(),items:items.map(x=>{const p=prod(x.id);return {name:p.name,price:p.price,unit:p.unit,qty:x.qty,free:freeOf(p,x.qty)};}),subtotal:r.subtotal,ship:r.ship,total:r.total,delivery:delivV,pay:payV,addr:d==='宅配'?g('f-addr'):'',name:g('f-name'),tel:g('f-tel'),note:g('f-note'),last5:payV==='轉帳匯款'?last5:'',promo:PROMO?PROMO.code:'',old:(!PROMO&&items.some(x=>prod(x.id)._old))?(OLD&&OLD.name||'老朋友回購價'):''};
     LAST=orderText(snap,true);$('doneDet').textContent=LAST;
     cart={};save();clearPromo();
     SHARE_REF=r.order_no;try{localStorage.setItem('mf_lastno',r.order_no);}catch(e){}
@@ -884,6 +929,7 @@ $('form').addEventListener('submit',async e=>{
     $('doneL5').hidden=!(pay==='轉帳匯款'&&!last5);
     $('donePay').textContent=(pay==='轉帳匯款'?(SET.bank?'請匯款至：'+SET.bank+(last5?'，已收到您的帳號末 5 碼，核對後出貨。':'，並告知帳號末 5 碼，核對後出貨。'):'請留意米樂家與您聯繫的匯款資訊。'):pay==='貨到付款'?'收到商品時再付款即可。':'取貨時於門市付款。')+'我們會以您留的電話與您聯繫。'+(SET.contact?'有任何問題也可以聯絡：'+SET.contact:'');
     $('form').reset();$('form').hidden=true;$('sum').innerHTML='';$('cartList').innerHTML='';$('done').hidden=false;renderCart();$('form').hidden=true;
+    $('oldMsg').hidden=true;initOld();
     $('done').scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(err){showErr(/[一-鿿]/.test(err.message)?err.message:'送出失敗，請稍後再試。');}
   btn.disabled=false;btn.textContent='送出訂單';
@@ -897,6 +943,7 @@ function orderText(o,full){
   L.push('');
   o.items.forEach(i=>L.push('・'+i.name+'　NT$ '+money(i.price)+' × '+i.qty+' '+(i.unit||'')+(i.free?'（＋贈 '+i.free+' '+(i.unit||'')+'）':'')));
   if(o.promo)L.push('優惠碼：'+o.promo);
+  if(o.old)L.push('優惠：'+o.old);
   L.push('商品小計：NT$ '+money(o.subtotal),'運費：'+(o.ship?'NT$ '+money(o.ship):'免運'),'合計：NT$ '+money(o.total),'');
   L.push('取貨方式：'+(o.delivery==='宅配'?'宅配到府':'門市自取（'+o.delivery+'）'));
   if(full&&o.addr)L.push('收件地址：'+o.addr);
@@ -911,7 +958,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 /* 分享用短網址：…/g/?r=訂單編號（g 頁會轉到產品頁） */
 const shortUrl=ref=>location.origin+location.pathname.replace(/products\/manfu-chili-sauce\/?$/,'')+'g/'+(ref?'?r='+encodeURIComponent(ref):'');
 function shareInfo(){
-  const p=PRODUCTS[0]||{},promo=(p.promo_buy>0&&p.promo_free>0)?'現在買 '+p.promo_buy+' 送 '+p.promo_free+'，':'';
+  const p=ORIG[0]||PRODUCTS[0]||{},promo=(p.promo_buy>0&&p.promo_free>0)?'現在買 '+p.promo_buy+' 送 '+p.promo_free+'，':'';
   const url=shortUrl(SHARE_REF);
   return {url,text:'我剛訂了米樂家的滿福果仁辣醬，滿滿的堅果，濃、純、香。'+promo+'你也看看：'};
 }
