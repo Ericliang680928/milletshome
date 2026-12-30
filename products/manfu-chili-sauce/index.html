@@ -405,6 +405,15 @@ textarea.in{min-height:84px;padding:12px 14px;resize:vertical}
 .bank{background:#FFF6E5;border:1.5px solid #F0D9A8;color:#5A3A00;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.7;white-space:pre-line}
 .bank b{display:block;color:var(--red-d);margin-bottom:2px}
 .msg.err{background:#FBE9E4;color:#8A2B15;border:1px solid #F1C2B6}
+.l5flow{display:flex;align-items:stretch;gap:6px;margin:8px 0 0;flex-wrap:nowrap}
+.l5flow .st{flex:1;min-width:0;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 6px 8px;text-align:center;font-size:13.5px;line-height:1.35;color:var(--ink)}
+.l5flow .st i{display:block;font-style:normal;font-size:26px;line-height:1.1}
+.l5flow .st b{display:block;color:var(--charcoal);font-size:14px;margin-top:2px}
+.l5flow .st em{display:inline-block;font-style:normal;background:var(--red);color:#fff;border-radius:99px;width:20px;height:20px;line-height:20px;font-size:12px;font-weight:700;margin-bottom:2px}
+.l5flow .st.hi{border-color:var(--green);background:var(--green-l)}
+.l5flow .ar{align-self:center;color:var(--ink2);font-size:18px;flex:none}
+.l5tip{margin-top:8px;font-size:13.5px;color:var(--ink2);line-height:1.6}
+@media(max-width:380px){.l5flow .st{font-size:12.5px;padding:8px 3px}.l5flow .st i{font-size:22px}}
 .done{background:var(--green-l);border:2px solid var(--green);border-radius:18px;padding:20px;color:var(--green-d)}
 .done b.no{font-size:22px;color:var(--charcoal);letter-spacing:.04em}
 .odet{background:#fff;border:1px solid #CBDDA5;border-radius:12px;padding:12px 14px;margin:10px 0;color:var(--ink);font-size:15px;line-height:1.75;white-space:pre-line;word-break:break-all}
@@ -620,7 +629,8 @@ footer .bg img{margin:0;height:56px}
         <div class="fld" id="storeBox" hidden><label for="f-store">取貨門市</label><select class="in" id="f-store"></select></div>
         <div class="fld"><span class="lb">付款方式</span><div class="seg" id="segPay"></div></div>
         <div class="bank" id="bankBox" hidden></div>
-        <div class="fld" id="last5Box" hidden><label for="f-last5">匯款帳號末 5 碼（選填）</label><input class="in" id="f-last5" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="已匯款請填，之後匯款也可再告知"></div>
+        <div class="fld" id="last5Flow" hidden><span class="lb">轉帳匯款，3 步驟就完成</span><div class="l5flow" role="list" aria-label="轉帳匯款三步驟"><div class="st" role="listitem"><em>1</em><i>🛒</i><b>送出訂單</b>不用先填5碼</div><span class="ar" aria-hidden="true">›</span><div class="st" role="listitem"><em>2</em><i>🏦</i><b>匯款</b>記下匯款帳號末5碼</div><span class="ar" aria-hidden="true">›</span><div class="st hi" role="listitem"><em>3</em><i>✍️</i><b>回來補填</b>查詢訂單→填5碼</div></div><div class="l5tip">✅ 已經匯款？直接填下面的5碼。<br>⏳ 還沒匯？沒關係，先送出訂單，匯完再回來補填。<br>📌 沒補填我們就對不到帳，出貨會延誤。</div></div>
+        <div class="fld" id="last5Box" hidden><label for="f-last5">匯款帳號末 5 碼（選填）</label><input class="in" id="f-last5" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="已匯款才需要填；還沒匯可留空"></div>
         <div class="fld"><label for="f-ref">推薦人手機後 4 碼（選填）</label><input class="in" id="f-ref" inputmode="numeric" maxlength="4" placeholder="朋友推薦您？填他的手機後 4 碼，例如 5678" autocomplete="off"></div>
         <div class="fld"><label for="f-note">備註（選填）</label><textarea class="in" id="f-note" maxlength="300" placeholder="例：希望到貨時段、送禮留言"></textarea></div>
         <button class="btn btn-red" type="submit" id="subBtn">送出訂單</button>
@@ -632,7 +642,7 @@ footer .bg img{margin:0;height:56px}
         <div id="doneAmt" style="margin:6px 0"></div>
         <div class="odet" id="doneDet"></div>
         <div id="donePay" class="fine" style="color:inherit"></div>
-        <div id="doneL5" hidden style="margin:8px 0"><a class="btn btn-red sm" href="../../order/">匯款後再來補填帳號末 5 碼 ›</a><div class="fine" style="margin-top:4px">還沒匯款或沒帶到帳號也沒關係，匯完款隨時可到「查詢訂單」用電話補填。</div></div>
+        <div id="doneL5" hidden style="margin:10px 0"><div style="font-weight:700;color:var(--charcoal);margin-bottom:2px">📌 還差一步：匯款後，回來補填5碼</div><div class="l5flow" role="list" aria-label="轉帳匯款三步驟"><div class="st" role="listitem"><em>1</em><i>🛒</i><b>訂單已送出 ✓</b></div><span class="ar" aria-hidden="true">›</span><div class="st" role="listitem"><em>2</em><i>🏦</i><b>匯款</b>記下匯款帳號末5碼</div><span class="ar" aria-hidden="true">›</span><div class="st hi" role="listitem"><em>3</em><i>✍️</i><b>回來補填</b>查詢訂單→填5碼</div></div><div style="margin-top:10px"></div><a class="btn btn-red sm" href="../../order/">匯款後再來補填帳號末 5 碼 ›</a><div class="fine" style="margin-top:4px">還沒匯款或沒帶到帳號也沒關係，匯完款隨時可到「查詢訂單」用電話補填。</div></div>
         <div class="copyrow"><button class="btn btn-red sm" type="button" id="copyBtn">複製訂單內容</button><button class="btn btn-line sm" type="button" id="again">再逛一次</button><span class="copyok" id="copyOk" hidden>已複製 ✓</span></div>
         <div class="sharebox" id="shareBox"><b>🌶️ 喜歡的話，分享給朋友</b><p>一鍵把官網傳給朋友，讓他也嚐嚐滿滿的堅果香。</p>
           <p style="font-size:13px;margin-top:-4px">🎁 <b>朋友</b>購買享買 5 送 1；<b>您</b>也有回饋：朋友<b>第一次使用</b>您的分享連結（或填您的手機後 4 碼）下單並完成付款後，每罐 NT$ 10 回饋給您，<b>可於您下次購買時折抵使用</b>，我們會主動聯絡您。</p>
@@ -799,7 +809,7 @@ function renderPay(){
   $('segPay').innerHTML=opts.map(o=>'<label><input type="radio" name="pay" value="'+o+'"'+(cur===o?' checked':'')+'><span>'+o+'</span></label>').join('');
   renderBank();
 }
-function renderBank(){const b=$('bankBox'),on=(document.querySelector('input[name=pay]:checked')||{}).value==='轉帳匯款'&&SET.bank;const tr=(document.querySelector('input[name=pay]:checked')||{}).value==='轉帳匯款';$('last5Box').hidden=!tr;b.hidden=!on;if(on)b.innerHTML='<b>轉帳匯款資訊</b>'+esc(SET.bank)+'\n匯款後請在下方填寫帳號末 5 碼（之後匯款也可再告知），核對後出貨。';}
+function renderBank(){const b=$('bankBox'),on=(document.querySelector('input[name=pay]:checked')||{}).value==='轉帳匯款'&&SET.bank;const tr=(document.querySelector('input[name=pay]:checked')||{}).value==='轉帳匯款';$('last5Box').hidden=!tr;$('last5Flow').hidden=!tr;b.hidden=!on;if(on)b.innerHTML='<b>轉帳匯款資訊</b>'+esc(SET.bank)+'\n匯款後請填下方帳號末 5 碼；也可先送出訂單，匯完款再回「查詢訂單」補填，核對後出貨。';}
 $('segPay').addEventListener('change',renderBank);
 function renderReviews(){
   const L=Array.isArray(SET.reviews)?SET.reviews.filter(r=>r&&r.t):[];
