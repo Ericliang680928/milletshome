@@ -428,8 +428,9 @@ textarea.in{min-height:84px;padding:12px 14px;resize:vertical}
 .asklist{margin:0 0 10px;padding-left:20px;color:var(--ink);font-size:15px}.asklist li{margin:4px 0}
 .askbox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.askbox .err2{color:var(--red-d);font-size:14px;margin-top:8px}
 .sharebene{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--green-l);border:1.5px dashed var(--green);font-size:14px;color:var(--ink2);max-width:520px}.sharebene>b{display:block;color:var(--green-d);margin-bottom:4px}.sharebene ul{margin:0 0 6px;padding-left:18px}.sharebene li{margin:2px 0}.sharebene span{font-size:13px}
+.linebox{margin-top:14px;padding:14px;border-radius:16px;background:#fff;border:1.5px solid #06C755;color:var(--ink)}.linebox b{color:var(--charcoal)}.linebox p{margin:4px 0 10px;font-size:14px;line-height:1.6}
 .sharebox{margin-top:14px;padding:14px;border-radius:16px;background:var(--green-l);border:1.5px dashed var(--green)}
-.sharebox b{color:var(--green-d);display:block;margin-bottom:2px}.sharebox p{margin:0 0 10px;font-size:14px;color:var(--ink2)}
+.sharebox>b{color:var(--green-d);display:block;margin-bottom:2px}.sharebox p b{color:var(--green-d)}.sharebox p{margin:0 0 10px;font-size:14px;color:var(--ink2)}
 .btn-lineg{background:#06C755;color:#fff;border-color:#06C755}.btn-lineg:hover{background:#05a948;color:#fff}
 .copyok{color:var(--green-d);font-weight:700;font-size:14px;align-self:center}
 /* 查詢訂單 */
@@ -649,6 +650,7 @@ footer .bg img{margin:0;height:56px}
         <div id="donePay" class="fine" style="color:inherit"></div>
         <div id="doneL5" hidden style="margin:10px 0"><div style="font-weight:700;color:var(--charcoal);margin-bottom:2px">📌 還差一步：匯款後，回來補填5碼</div><div class="l5flow" role="list" aria-label="轉帳匯款三步驟"><div class="st" role="listitem"><em>1</em><i>🛒</i><b>訂單已送出 ✓</b></div><span class="ar" aria-hidden="true">›</span><div class="st" role="listitem"><em>2</em><i>🏦</i><b>匯款</b>記下匯款帳號末5碼</div><span class="ar" aria-hidden="true">›</span><div class="st hi" role="listitem"><em>3</em><i>✍️</i><b>回來補填</b>查詢訂單→填5碼</div></div><div style="margin-top:10px"></div><a class="btn btn-red sm" href="../../order/">匯款後再來補填帳號末 5 碼 ›</a><div class="fine" style="margin-top:4px">還沒匯款或沒帶到帳號也沒關係，匯完款隨時可到「查詢訂單」用電話補填。</div></div>
         <div class="copyrow"><button class="btn btn-red sm" type="button" id="copyBtn">複製訂單內容</button><button class="btn btn-line sm" type="button" id="again">再逛一次</button><span class="copyok" id="copyOk" hidden>已複製 ✓</span></div>
+        <div class="linebox"><b>💬 加入米樂家 LINE 好友</b><p>出貨進度、匯款確認，都可以直接在 LINE 上問；之後有回購優惠或新品，也會從這裡通知您。</p><a class="btn btn-lineg sm" href="https://lin.ee/6xBvJta" target="_blank" rel="noopener">加入 LINE 好友</a></div>
         <div class="sharebox" id="shareBox"><b>🌶️ 喜歡的話，分享給朋友</b><p>一鍵把官網傳給朋友，讓他也嚐嚐滿滿的堅果香。</p>
           <p style="font-size:13px;margin-top:-4px">🎁 <b>朋友</b>購買享買 5 送 1；<b>您</b>也有回饋：朋友<b>第一次使用</b>您的分享連結（或填您的手機後 4 碼）下單並完成付款後，每罐 NT$ 10 回饋給您，<b>可於您下次購買時折抵使用</b>，我們會主動聯絡您。</p>
           <div class="copyrow" style="margin-top:0"><button class="btn btn-red sm" type="button" id="shareBtn">分享給朋友</button><a class="btn btn-lineg sm" id="shareLine" href="#" target="_blank" rel="noopener">用 LINE 傳給朋友</a><button class="btn btn-line sm" type="button" id="shareCopy">複製連結</button><span class="copyok" id="shareOk" hidden></span></div></div>
